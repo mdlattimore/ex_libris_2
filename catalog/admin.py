@@ -68,7 +68,7 @@ class AddToCollectionForm(forms.Form):
 
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin):
-    list_display = ['title', 'author']
+    list_display = ['title',]
     ordering = ('sort_title',)
     search_fields = ('title',)
     filter_horizontal = ("collections",)
