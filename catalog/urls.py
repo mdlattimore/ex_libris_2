@@ -68,7 +68,7 @@ urlpatterns = [
     path('bookshelf_detail/<slug:slug>/',
          views.BookshelfDetailView.as_view(), name='bookshelf_detail'),
 
-path('collection_create/', views.CollectionCreateView.as_view(),
+    path('collection_create/', views.CollectionCreateView.as_view(),
          name='collection_create'),
     path('collection_update/<int:pk>/', views.CollectionUpdateView.as_view(),
          name='collection_update'),
@@ -77,7 +77,9 @@ path('collection_create/', views.CollectionCreateView.as_view(),
     path('collection_detail/<slug:slug>/',
          views.CollectionDetailView.as_view(), name='collection_detail'),
 
-
+    path('shipment_create/', views.ShipmentCreateView.as_view(),
+         name='shipment_create'),
+    path('shipment_detail/<int:pk>/', views.ShipmentDetailView.as_view(),name="shipment_detail"),
 
     path("manual-form/", views.manual_volume_form, name="manual_volume_form"),
     path("search/", views.SearchResultsView.as_view(), name="search_results"),

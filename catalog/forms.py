@@ -4,7 +4,7 @@ from crispy_forms.layout import Layout, Row, Column, HTML, Submit, Div
 from django import forms
 from django_json_widget.widgets import JSONEditorWidget
 
-from .models import Volume, Work, Author, DevNote
+from .models import Volume, Work, Author, DevNote, Shipment
 
 from crispy_forms.layout import Submit, Layout, Row, Column, HTML, Field
 
@@ -312,3 +312,9 @@ class DevNoteCreateForm(forms.ModelForm):
     class Meta:
         model = DevNote
         exclude = ['user', 'referring_url', 'updated_at']
+
+
+class ShipmentForm(forms.ModelForm):
+    class Meta:
+        model = Shipment
+        fields = "__all__"

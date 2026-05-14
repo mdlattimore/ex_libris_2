@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -870,3 +871,54 @@ class DevNote(models.Model):
 
     def __str__(self):
         return f"DevNote by {self.user} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class Shipment(models.Model):
+    CARRIERS = [
+        ("usps", "USPS"),
+        ("ups", "UPS"),
+        ("fedex", "FEDEX"),
+        ("other", "OTHER"),
+    ]
+
+    ship_date = models.DateField()
+    recipient = models.CharField(max_length=255, blank=True, null=True)
+    street_address = models.CharField(max_length=255, blank=True, null=True)
+    citystatezip = models.CharField(max_length=255, blank=True, null=True,
+                                      verbose_name = "City, State  Zip Code")
+    country = models.CharField(max_length=255, blank=True, null=True,
+                               default='USA')
+    carrier = models.CharField(max_length=20, blank=True, null=True,
+                               choices=CARRIERS)
+    tracking_number = models.CharField(max_length=75, blank=True, null=True)
+    delivered = models.BooleanField(default=False)
+
+    def __str__(self):
+        return (f"Shipment to {self.recipient} @"
+                f" {self.ship_date:%Y-%m-%d}")
+
+    def get_absolute_url(self):
+        return reverse("shipment_detail", args=[self.pk])
+
+
+class ShipmentItem(models.Model):
+    shipment = models.ForeignKey(
+        Shipment,
+        on_delete=models.CASCADE,
+    )
+    catalog_item = models.ForeignKey(Volume, on_delete=models.SET_NULL,
+                                     null=True, blank=True)
+    other_item = models.CharField(max_length=255, blank=True, null=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def clean(self):
+        if self.catalog_item and self.other_item:
+            raise ValidationError("May only select one field")
+        elif not self.catalog_item and not self.other_item:
+            raise ValidationError("Must select one field")
+
+    def __str__(self):
+        if self.catalog_item:
+            return self.catalog_item.title
+        else:
+            return self.other_item

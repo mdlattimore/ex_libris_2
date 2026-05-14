@@ -7,7 +7,8 @@ from django.utils.safestring import mark_safe
 
 from .models import (Author, Work, BookSet, Volume, AuthorAlias, Bookshelf,
                      Genre, Bibliography, VolumeBibliographyReference,
-                     VolumeImage, BooksetImage, DevNote, Collection)
+                     VolumeImage, BooksetImage, DevNote, Collection, Shipment,
+                     ShipmentItem)
 from django.urls import path
 from django.shortcuts import redirect, render
 from django.utils.html import format_html
@@ -370,5 +371,23 @@ class DevNoteAdmin(admin.ModelAdmin):
     def short_notes(self, obj):
         return obj.note[:60]
 
+class ShipmentItemInline(admin.TabularInline):
+    model = ShipmentItem
+    extra = 0
+    autocomplete_fields = ("catalog_item",)
 
 
+@admin.register(Shipment)
+class ShipmentAdmin(admin.ModelAdmin):
+    model = Shipment
+    list_display = ("ship_date", "recipient", "delivered")
+    ordering = ("ship_date", "recipient", "delivered")
+    inlines = [
+        ShipmentItemInline,
+    ]
+
+
+@admin.register(ShipmentItem)
+class ShipmentItemAdmin(admin.ModelAdmin):
+    model = ShipmentItem
+    list_display = ("catalog_item", "other_item", "shipment", "price")
