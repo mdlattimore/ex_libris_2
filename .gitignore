@@ -21,3 +21,4 @@ dsd_logs/
 
 *.ipynb
 
+.idea/

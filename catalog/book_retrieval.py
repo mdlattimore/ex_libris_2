@@ -11,6 +11,7 @@ def lookup_book(isbn: str) -> dict:
     api_key = os.environ.get("GOOGLE_BOOKS_API_KEY")
     print("LUB", repr(isbn))
     url = f"https://www.googleapis.com/books/v1/volumes?q=isbn:{isbn}&key={api_key}"
+    # url = f"https://www.googleapis.com/books/v1/volumes?q={isbn}&key={api_key}"
     response = requests.get(url)
     print(response.status_code)
     print(f"API KEY = {api_key}")

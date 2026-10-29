@@ -7,6 +7,8 @@ class GoogleBooksProvider:
     @classmethod
     def lookup(cls, isbn: str) -> dict:
         url = f"{cls.BASE_URL}?q=isbn:{isbn}&key={cls.key}"
+        # url = f"{cls.BASE_URL}?q={isbn}&key={cls.key}"
+
         response = requests.get(url, timeout=5)
         response.raise_for_status()
         data = response.json()
