@@ -15,14 +15,15 @@ def get_library_stats():
     return stats
 
 def _volume_stats():
-    total_volumes = Volume.objects.count()
+    total_volumes = Volume.objects.filter(disposition__isnull=True).count()
 
     return {
         "total_volumes": total_volumes,
     }
 
 def _price_stats():
-    priced_volumes = Volume.objects.filter(price__gt=0)
+    priced_volumes = Volume.objects.filter(price__gt=0).filter(
+        disposition__isnull=True)
     agg = priced_volumes.aggregate(total=Sum("price"), avg=Avg("price"),
                            max=Max("price"))
 
@@ -54,6 +55,7 @@ def _author_stats():
 
     volumes_by_author = list(
         base.values("id", "slug", "full_name")
+        .filter(works__volumes__disposition__isnull=True)
         .annotate(count=Count("works__volumes", distinct=True))
         .order_by("-count")
     )
@@ -67,6 +69,7 @@ def _author_stats():
 
 def _bookshelf_stats():
     num_volumes_by_bookshelf = list(Bookshelf.objects.values("pk", "name")
+    .filter(volumes__disposition__isnull=True)
     .annotate(count=Count("volumes"))
     .order_by("-count"))
 
