@@ -1,22 +1,20 @@
-from django.test import TestCase
-
-from django.test import RequestFactory, TestCase
 from unittest.mock import patch
-from catalog.views import isbn_lookup
-from catalog.services.book_lookup import perform_isbn_lookup
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
 
 class ISBNLookupViewTest(TestCase):
-    def setUp(self):
-        self.factory = RequestFactory()
-
+    @override_settings(STORAGES={
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
     @patch("catalog.views.isbn_lookup.perform_isbn_lookup")
     def test_lookup_returns_result(self, mock_lookup):
+        self.client.force_login(get_user_model().objects.create_user(username="reader"))
         mock_lookup.return_value = {"result": {"title": "The Silmarillion"}}
 
-        request = self.factory.post("/isbn-lookup/", data={"isbn":
-            "9780063396197"})
-        response = isbn_lookup(request)
+        response = self.client.post(reverse("isbn_lookup"), {"isbn": "9780063396197"})
 
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"The Silmarillion", response.content)
+        self.assertContains(response, "The Silmarillion")
         mock_lookup.assert_called_once_with("9780063396197")

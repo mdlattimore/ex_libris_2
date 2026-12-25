@@ -32,7 +32,7 @@ def _price_stats():
     max_volume_cost = agg['max']
 
     max_cost_volumes = list(priced_volumes.filter(price=max_volume_cost).values(
-        "id", "title", "price"))
+        "id", "slug", "title", "price"))
 
 
     return {
@@ -68,7 +68,7 @@ def _author_stats():
 
 
 def _bookshelf_stats():
-    num_volumes_by_bookshelf = list(Bookshelf.objects.values("pk", "name")
+    num_volumes_by_bookshelf = list(Bookshelf.objects.values("pk", "slug", "name")
     .filter(volumes__disposition__isnull=True)
     .annotate(count=Count("volumes"))
     .order_by("-count"))
@@ -82,7 +82,7 @@ def _collection_stats():
     num_works_by_collection = list(
         Collection.objects.values("name", "slug",)
         .annotate(count=Count("works"))
-        .order_by("name")
+        .order_by("-count", "name")
     )
 
     return {

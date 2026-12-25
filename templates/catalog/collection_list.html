@@ -1,36 +1,76 @@
-
-
 {% extends "_base.html" %}
-
+{% load static humanize %}
+{% block title %}Collections · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <style>
+        .collections .directory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+        .collections .folio { display: flex; flex-direction: column; border-left: 5px solid var(--ink);
+            background: white; box-shadow: 0 3px 9px #24375312; border-radius: .35rem; padding: 1.5rem; }
+        .collections .folio:nth-child(4n+2), .collections .folio:nth-child(4n+3) { border-color: #345750; }
+        .collections .folio h2 { margin: .6rem 0; }
+        .collections .folio h2 a { color: var(--ink); text-decoration: none; }
+        .collections .folio h2 a:hover { text-decoration: underline; }
+        .collections .folio li { border-top: 1px solid var(--rule); padding: .6rem 0; }
+        .collections .folio p { color: #566477; }
+        @media (max-width: 767px) { .collections .directory { grid-template-columns: 1fr; } }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
 {% block content %}
-    <div class="container">
-        <br>
-        <h1 class="text-center mb-1">Collections</h1>
-        <p class="text-center" style="font-size: 1em;">Curated groups of works, focused on a single theme, author, or genre.</p>
-
-        <br>
-        <!-- Bootstrap responsive grid -->
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-            {% for collection in collections %}
-                <div class="col">
-                    <a href="{{ collection.get_absolute_url }}" class="text-decoration-none text-dark">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header text-center">
-                                {{ collection.name }}
-                            </div>
-                            <div class="card-body">
-                                {% if collection.description %}
-                                    <p class="card-text small text-muted">
-                                        {{ collection.description|truncatewords:30 }}
-                                    </p>
-                                {% else %}
-                                    <p class="card-text text-muted fst-italic small">No description available.</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            {% endfor %}
+<main class="works collections my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap align-items-baseline gap-1 column-gap-3">
+            <h1>Collections</h1>
+            <p class="small text-secondary mb-0">Explore works grouped by theme, author, or genre.</p>
         </div>
+        <form class="row g-2 mt-1" method="get" role="search">
+            <div class="col-12 col-md">
+                <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
+                       placeholder="Search names and descriptions" aria-label="Search collection names and descriptions">
+            </div>
+            <div class="col col-md-4">
+                <select name="sort" class="form-select form-select-sm" aria-label="Sort collections">
+                    <option value="name">Name A–Z</option>
+                    <option value="size" {% if by_size %}selected{% endif %}>Most works first</option>
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-sm btn-primary px-4">Search</button></div>
+        </form>
+    </header>
+    <div class="d-flex flex-wrap align-items-center gap-3 py-4">
+        <span class="me-auto">{{ collections|length|intcomma }} collection{{ collections|length|pluralize }}</span>
+        {% if query or by_size %}<a href="{% url 'collection_list' %}">Reset</a>{% endif %}
+        {% if user.is_authenticated %}
+            <a class="btn btn-outline-dark btn-sm" href="{% url 'collection_create' %}">+ Add collection</a>
+        {% endif %}
     </div>
-{% endblock content %}
+    <div class="directory">
+        {% for collection in collections %}
+            <article class="folio">
+                <div class="label">
+                    {{ collection.work_count|intcomma }} work{{ collection.work_count|pluralize }} ·
+                    {{ collection.author_count|intcomma }} author{{ collection.author_count|pluralize }}
+                </div>
+                <h2><a href="{{ collection.get_absolute_url }}">{{ collection.name }}</a></h2>
+                {% if collection.description %}<p>{{ collection.description|truncatewords:30 }}</p>{% endif %}
+                <ul class="list-unstyled my-2">
+                    {% for work in collection.preview %}
+                        <li>
+                            <a href="{{ work.get_absolute_url }}">{{ work.title }}</a>
+                            <small class="d-block text-secondary">{{ work.author }}</small>
+                        </li>
+                    {% empty %}
+                        <li class="text-secondary">No works added yet.</li>
+                    {% endfor %}
+                </ul>
+                <a class="mt-auto align-self-start" href="{{ collection.get_absolute_url }}"
+                   aria-label="Open {{ collection.name }}">Open collection →</a>
+            </article>
+        {% empty %}
+            <p>{% if query %}No collections match “{{ query }}”.{% else %}No collections yet.{% endif %}</p>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}

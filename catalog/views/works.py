@@ -13,7 +13,7 @@ from catalog.models import BookSet
 from catalog.models import Work, Volume
 from catalog.utils.normalization import normalize_sort_title
 from catalog.views import CatalogBaseView
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch, Q
 
 
 class WorkCreateView(LoginRequiredMixin, CreateView):
@@ -39,6 +39,8 @@ class WorkCreateView(LoginRequiredMixin, CreateView):
         return redirect(self.get_success_url())
 
     def form_invalid(self, form):
+        if self.request.headers.get("X-Volume-Entry"):
+            return JsonResponse({"errors": form.errors}, status=400)
         if self.request.headers.get("HX-Request"):
             html = render_to_string(
                 "partials/work_create_partial.html",
@@ -137,11 +139,34 @@ class WorkListView(CatalogBaseView):
             .order_by("sort_title")
         )
 
-        return (
-            Work.objects
-            .select_related("author")
-            .prefetch_related(Prefetch("volumes", queryset=volumes_qs))
-            .order_by("sort_title")
+        works = Work.objects.select_related("author").prefetch_related(
+            Prefetch("volumes", queryset=volumes_qs)
+        )
+        self.query = self.request.GET.get("q", "").strip()
+        if self.query:
+            works = works.filter(
+                Q(title__icontains=self.query) | Q(author__full_name__icontains=self.query)
+            )
+        self.kind = self.request.GET.get("kind", "")
+        if self.kind in dict(Work.WORK_TYPE_CHOICES):
+            works = works.filter(work_type=self.kind)
+        else:
+            self.kind = ""
+        ordering = {
+            "title": (),
+            "author": ("author__sort_name",),
+            "oldest": (F("first_published").asc(nulls_last=True),),
+            "newest": (F("first_published").desc(nulls_last=True),),
+        }
+        self.sort = self.request.GET.get("sort", "title")
+        if self.sort not in ordering:
+            self.sort = "title"
+        return works.order_by(*ordering[self.sort], "sort_title", "pk")
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            query=self.query, kind=self.kind, sort=self.sort,
+            work_types=Work.WORK_TYPE_CHOICES, **kwargs
         )
 
 
@@ -149,6 +174,15 @@ class WorkDetailView(DetailView):
     model = Work
     context_object_name = "work"
     template_name = "catalog/work_detail.html"
+    queryset = Work.objects.select_related("author").prefetch_related(
+        "genre", "collections",
+        Prefetch(
+            "volumes",
+            queryset=Volume.objects.select_related("cover_image").order_by(
+                F("publication_year").asc(nulls_last=True), "sort_title", "pk"
+            ),
+        ),
+    )
 
 
 def work_redirect_by_id(request, pk):

@@ -1,23 +1,35 @@
 {% extends "_base.html" %}
-
+{% load static reading_notes %}
+{% block title %}Reading paths · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/reading_paths.css' %}">
+{% endblock %}
 {% block content %}
-
-
-    <div class="container mt-4">
-        <h1 class="display-5 text-center">Reading Paths</h1>
-        Reading Paths are curated sequences of works organized around a theme or question.
-        They let you arrange readings in intentional order, attach notes to each work, and maintain overview reflections
-        across the entire path. <br><br>
-        {% for readingpath in readingpaths %}
-
-            <a href="{% url 'reading_path_detail' readingpath.pk %}"><h1 class="display-7">{{ readingpath.name }}</h1>
-            </a>
-            <div class="mx-5 markdown-content">{{ readingpath.description }}
-            </div>
-            <br>
+<main class="works paths my-4 pb-4">
+    <header class="rounded-3 p-4 p-lg-5">
+        <div class="label mb-2">Ex Libris &nbsp; / &nbsp; Reading</div>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <h1 class="mb-0">Reading paths</h1>
+            {% if user.is_authenticated %}
+                <a class="btn btn-primary" href="{% url 'reading_path_create' %}">+ New reading path</a>
+            {% endif %}
+        </div>
+        <p class="mt-3 mb-0">Follow a theme or question through a sequence of works, with notes along the way.</p>
+    </header>
+    <div class="directory mt-4">
+        {% for path in readingpaths %}
+            <article class="panel">
+                <h2><a href="{{ path.get_absolute_url }}">{{ path.name }}</a></h2>
+                {% if path.description %}
+                    <p>{{ path.description|reading_markdown|striptags|truncatewords:38 }}</p>
+                {% endif %}
+                {% include "reading/_progress.html" with directory=True %}
+            </article>
+        {% empty %}
+            <p>No reading paths yet.</p>
         {% endfor %}
-        <br>
-        <a href="{% url 'reading_path_create' %}">New Reading Path</a>
     </div>
-
-{% endblock content %}
+</main>
+{% endblock %}

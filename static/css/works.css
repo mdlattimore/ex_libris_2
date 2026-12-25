@@ -1,0 +1,28 @@
+.works { --ink: #243753; --rule: #ded8cc; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; }
+.works header { background: #f1ebdf; border-top: 4px solid #af8549; }
+.works :is(h1,h2,h3) { font-family: Georgia, serif; color: inherit; }
+.works h1 { font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1.08; letter-spacing: -.035em; }
+.works h2 { font-size: 1.6rem; margin-bottom: 1rem; }
+.works a:not(.btn) { color: #236762; text-underline-offset: .2em; }
+.works .label, .works a.label { color: #795728; font-size: .76rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; }
+.works .btn-primary { background: var(--ink); border-color: var(--ink); }
+.works .btn-primary:hover { background: #355576; }
+.works .entry { border-top: 1px solid var(--rule); padding-block: 1.15rem; }
+.works .entry h2 { margin: .3rem 0; font-size: 1.4rem; }
+.works .entry a.title { color: var(--ink); text-decoration: none; }
+.works .entry a.title:hover { text-decoration: underline; }
+.works .strip { display: flex; gap: .7rem; padding: .5rem; overflow-x: auto; }
+.works .strip a { flex: none; text-decoration: none; }
+.works .cover { display: grid; place-items: center; height: 6rem; max-width: 9rem; object-fit: contain;
+    border-radius: 2px; box-shadow: 2px 4px 7px #17263c30; }
+.works .cloth { width: 4.2rem; padding: .55rem; color: #f6dfaf; background: var(--ink);
+    outline: 1px solid #be9a60; outline-offset: -5px; font: .8rem/1.15 Georgia, serif; text-align: center; }
+.works .cloth span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.works section { scroll-margin-top: 6rem; }
+.works .editions { padding: 1.5rem; background: white; border-top: 3px solid var(--ink); }
+.works .edition { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: 1rem; }
+.works .edition .cover { max-width: 100%; margin: auto; }
+.works .prose { line-height: 1.8; }
+.works .prose img { max-width: 100%; height: auto; }
+.works .reading { max-width: 65ch; margin-inline: auto; font: 1.17rem/1.85 Georgia, serif; }
+.works .reading blockquote { border-left: 3px solid #af8549; padding-left: 1.25rem; }

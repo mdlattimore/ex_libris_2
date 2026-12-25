@@ -1,53 +1,52 @@
-from pprint import pprint
-
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from requests import RequestException
 
-from catalog.forms import ISBNSearchForm, VolumeForm
+from catalog.forms import AuthorCreateForm, ISBNSearchForm, VolumeEntryForm, WorkCreateForm
 from catalog.services.book_lookup import perform_isbn_lookup
 from catalog.utils.date_parser import parse_published_date
 
 
+def lookup_initial(result, isbn):
+    data = result["result"]
+    published = parse_published_date(data.get("published_date"))
+    work = result.get("work")
+    return {
+        "title": data.get("title", ""),
+        "isbn10": data.get("isbn_10") or (isbn if len(isbn) == 10 else ""),
+        "isbn13": data.get("isbn_13") or (isbn if len(isbn) == 13 else ""),
+        "publisher": data.get("publisher"),
+        "publication_date": published,
+        "publication_year": published.year if published else None,
+        "description": data.get("description"),
+        "works": [work.pk] if work else [],
+        "cover_url": data.get("cover_url"),
+        "volume_json": data,
+    }
+
+
 @login_required(login_url="account_login")
 def isbn_lookup_view(request):
-    form = ISBNSearchForm(request.POST or None)
-    volume_form = VolumeForm()
+    form = ISBNSearchForm(request.POST if request.method == "POST" else None)
     result = None
-    searched = False
-
+    error = ""
     if request.method == "POST" and form.is_valid():
-        searched = True
         isbn = form.cleaned_data["isbn"]
-        # result = perform_isbn_lookup(isbn)
         try:
             result = perform_isbn_lookup(isbn)
         except LookupError:
-            result = None
-        if result:
-            pprint(result)
-            print(result['result']['cover_url'])
+            error = "No book found for this ISBN. Check the number or enter the volume manually."
+        except (RequestException, ValueError):
+            error = "The lookup service could not return book details. Try again or use manual entry."
 
-            publication_date = parse_published_date(
-                result["result"].get("published_date"))
-            # Prefill form with lookup data
-            initial_data = {
-                "title": result["result"].get("title", ""),
-                # "isbn": isbn,
-                "isbn10": result["result"].get("isbn_10", ""),
-                "isbn13": result["result"].get("isbn_13", ""),
-                "publisher": result["result"].get("publisher", ""),
-                "publication_date": publication_date,
-                "publication_year": publication_date.year,
-                "description": result["result"].get("description", ""),
-                "works": result["work"].id if result["work"] else None,
-                "cover_url": result["result"].get("cover_url", ""),
-                "volume_json": result["result"]
-            }
-            volume_form = VolumeForm(initial=initial_data)
-
-    context = {"form": form, "result": result, "volume_form": volume_form, "searched": searched}
-
+    initial = lookup_initial(result, isbn) if result else {}
+    context = {
+        "form": form, "result": result, "lookup_error": error,
+        "volume_form": VolumeEntryForm(initial=initial),
+    }
     if request.htmx:
         return render(request, "partials/lookup_result.html", context)
 
+    context["work_form"] = WorkCreateForm(auto_id="work_%s")
+    context["author_form"] = AuthorCreateForm(auto_id="author_%s")
     return render(request, "catalog/isbn_search.html", context)

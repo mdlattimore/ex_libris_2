@@ -1,0 +1,7 @@
+{% with cover=volume.cover_src|default:volume.cover_url %}
+    {% if cover %}
+        <img class="cover" src="{{ cover }}" alt="" loading="lazy">
+    {% else %}
+        <span class="cover cloth" aria-hidden="true"><span>{{ volume.title }}</span></span>
+    {% endif %}
+{% endwith %}

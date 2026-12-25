@@ -1,333 +1,134 @@
-{#{% extends "_base.html" %}#}
-{##}
-{#{% block content %}#}
-{#    <br>#}
-{#    <h1 class="display-5 text-center mb-4">Search Results</h1>#}
-{#    <p class="text-center text-muted">You searched for: <strong>{{ query }}</strong></p>#}
-{##}
-    {# ------------------------------- AUTHORS ------------------------------- #}
-{#    {% if authors %}#}
-{#        <h3 class="mt-4 mb-3">Authors</h3>#}
-{#        <div class="list-group shadow-sm mb-5">#}
-{#            {% for author in authors %}#}
-{#                <a href="{{ author.get_absolute_url }}"#}
-{#                   class="list-group-item list-group-item-action d-flex align-items-start gap-3 catalog-item">#}
-{##}
-{#                    {% if author.author_image_url %}#}
-{#                        <img src="{{ author.author_image_url }}"#}
-{#                             alt="{{ author.full_name }}"#}
-{#                             class="rounded shadow-sm"#}
-{#                             style="width:80px;height:auto;">#}
-{#                    {% else %}#}
-{#                        <div class="bg-light rounded d-flex align-items-center justify-content-center"#}
-{#                             style="width:80px;height:120px;">#}
-{#                            {{ author.full_name }}#}
-{#                        </div>#}
-{#                    {% endif %}#}
-{##}
-{#                    <div class="flex-fill">#}
-{#                        <h6 class="mb-0">{{ author.full_name }}</h6>#}
-{#                        {% if author.nationality %}#}
-{#                            <small class="text-muted">{{ author.nationality }}</small><br>#}
-{#                        {% endif %}#}
-{#                        {% if author.dob %}#}
-{#                            <small>{{ author.dob.year }} - {{ author.dod.year }}</small><br>#}
-{#                        {% endif %}#}
-{#                    </div>#}
-{#                </a>#}
-{#            {% endfor %}#}
-{#        </div>#}
-{#    {% endif %}#}
-{##}
-    {# ------------------------------- WORKS / BOOKSETS ------------------------------- #}
-{#    {% if works %}#}
-{#        <h3 class="mt-4 mb-3">Works</h3>#}
-{#        <div class="list-group shadow-sm mb-5">#}
-{##}
-            {# ----- WORKS ----- #}
-{#            {% for work in works %}#}
-{#                <a href="{{ work.get_absolute_url }}"#}
-{#                   class="list-group-item list-group-item-action d-flex align-items-center py-2 catalog-item">#}
-{##}
-{#                    <div class="flex-fill">#}
-{#                        <div class="d-flex justify-content-between align-items-center">#}
-{#                            <h6 class="mb-0 fw-semibold">#}
-{#                                {{ work.title }}#}
-{#                                <span class="small fw-lighter">#}
-{#                                    ({{ work.get_work_type_display }})#}
-{#                                </span>#}
-{#                            </h6>#}
-{#                            <i class="bi bi-chevron-right text-muted"></i>#}
-{#                        </div>#}
-{##}
-{#                        <small class="text-muted">{{ work.author }}</small><br>#}
-{##}
-{#                        {% if work.volumes.exists %}#}
-{#                            <small class="text-muted">#}
-{#                                {{ work.volumes.count }} volume{{ work.volumes.count|pluralize }}#}
-{#                            </small>#}
-{#                        {% endif %}#}
-{#                    </div>#}
-{#                </a>#}
-{#            {% endfor %}#}
-{#        </div>#}
-{#    {% endif %}#}
-{#    {% if booksets %}#}
-{#        <h3 class="mt-4 mb-3">Book Sets</h3>#}
-{#        <div class="list-group shadow-sm mb-5">#}
-{##}
-            {# ----- BOOKSETS ----- #}
-{#            {% for bs in booksets %}#}
-{#                <a href="{{ bs.get_absolute_url }}"#}
-{#                   class="list-group-item list-group-item-action d-flex align-items-center py-2 catalog-item">#}
-{##}
-{#                    {% if bs.cover_url %}#}
-{#                        <img src="{{ bs.cover_url }}"#}
-{#                             alt="{{ bs.title }}"#}
-{#                             class="me-3 rounded"#}
-{#                             style="width:70px; height:100px; object-fit:cover;">#}
-{#                    {% else %}#}
-{#                        <div class="me-3 d-flex align-items-center justify-content-center bg-light border rounded text-muted"#}
-{#                             style="width:70px; height:100px; font-size:.8em;">#}
-{#                            {{ bs.title }}#}
-{#                        </div>#}
-{#                    {% endif %}#}
-{##}
-{#                    <div class="flex-fill">#}
-{#                        <div class="d-flex justify-content-between align-items-center">#}
-{#                            <h6 class="mb-0 fw-semibold">#}
-{#                                {{ bs.title }} <span class="small fw-lighter">(Set)</span>#}
-{#                            </h6>#}
-{#                            <i class="bi bi-chevron-right text-muted"></i>#}
-{#                        </div>#}
-{#                        <small class="text-muted">#}
-{#                            {{ bs.volumes.count }} volume{{ bs.volumes.count|pluralize }}#}
-{#                        </small>#}
-{#                    </div>#}
-{##}
-{#                </a>#}
-{#            {% endfor %}#}
-{##}
-{#        </div>#}
-{#    {% endif %}#}
-{##}
-    {# ------------------------------- VOLUMES ------------------------------- #}
-{#    {% if volumes %}#}
-{#        <h3 class="mt-4 mb-3">Books / Volumes</h3>#}
-{#        <div class="list-group shadow-sm mb-5">#}
-{##}
-{#            {% for volume in volumes %}#}
-{#                <a href="{% url 'volume_detail' volume.pk %}"#}
-{#                   class="list-group-item list-group-item-action d-flex align-items-start gap-3 catalog-item">#}
-{##}
-{#                    {% if volume.cover_url %}#}
-{#                        <img src="{{ volume.cover_url }}"#}
-{#                             alt="{{ volume.title }}"#}
-{#                             class="rounded shadow-sm"#}
-{#                             style="width:80px;height:auto;">#}
-{#                    {% else %}#}
-{#                        <div class="bg-light rounded d-flex align-items-center justify-content-center"#}
-{#                             style="width:80px;height:120px;">#}
-{#                            {{ volume.title }}#}
-{#                        </div>#}
-{#                    {% endif %}#}
-{##}
-{#                    <div class="flex-fill">#}
-{#                        <h6 class="mb-0"><i>{{ volume.title }}</i></h6>#}
-{#                        <small class="text-muted">#}
-{#                            {{ volume.works.first.author }}#}
-{#                        </small><br>#}
-{#                        <small>#}
-{#                            {{ volume.publisher }} ({{ volume.publication_year }})#}
-{#                        </small><br>#}
-{#                        {% if volume.edition %}#}
-{#                            <small>{{ volume.edition }}</small><br>#}
-{#                        {% endif %}#}
-{#                        {% if volume.disposition %}#}
-{#                            <small><span style="color:red">THIS VOLUME NO LONGER IN COLLECTION</span></small>#}
-{#                        {% endif %}#}
-{#                    </div>#}
-{#                </a>#}
-{#            {% endfor %}#}
-{##}
-{#        </div>#}
-{#    {% endif %}#}
-{##}
-    {# NO RESULTS #}
-{#    {% if not authors and not works and not booksets and not volumes %}#}
-{#        <div class="text-center mt-5">#}
-{#            <h5 class="text-muted">No results found</h5>#}
-{#            <p>Try adjusting your search terms.</p>#}
-{#        </div>#}
-{#    {% endif %}#}
-{##}
-{#{% endblock content %}#}
-
 {% extends "_base.html" %}
-
+{% load static humanize %}
+{% block title %}Search{% if query %} · {{ query }}{% endif %} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/authors.css' %}">
+    <style>
+        .search-page .index { background: white; border-top: 3px solid var(--ink); }
+        .search-page .index a { display: flex; justify-content: space-between; gap: .5rem; padding: .6rem; text-decoration: none; }
+        .search-page .index a:hover { background: #f1ebdf; }
+        .search-page .index strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+        .search-page .results section { margin-bottom: 2.5rem; }
+        .search-page .results h2 { display: flex; align-items: baseline; gap: .65rem; }
+        .search-page .results h2 small { font: 1rem system-ui; color: #795728; }
+        .search-page a.match { display: flex; align-items: center; gap: 1.25rem; border-top: 1px solid var(--rule);
+            padding: 1rem .25rem; color: var(--ink); text-decoration: none; }
+        .search-page .match h3 { font-size: 1.25rem; margin: 0 0 .25rem; }
+        .search-page .match:is(:focus-visible,:hover) h3 { text-decoration: underline; color: #236762; }
+        .search-page .match .cover { max-width: 4.6rem; }
+        .search-page .art { flex: 0 0 4.6rem; display: grid; place-items: center; }
+        .search-page .byline { color: #236762; }
+        .search-page .match .bi-chevron-right { margin-left: auto; color: #94682f; }
+        @media (min-width: 992px) {
+            .search-page .index { position: sticky; top: 6rem; }
+        }
+        @media (max-width: 991px) {
+            .search-page .index { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+        }
+    </style>
+{% endblock %}
 {% block content %}
-    <br>
-    <h1 class="display-5 text-center mb-4">Search Results</h1>
-    <p class="text-center text-muted">You searched for: <strong>{{ query }}</strong></p>
-
-    {# ------------------------------- AUTHORS ------------------------------- #}
-    {% if authors %}
-        <h3 class="mt-4 mb-3">Authors</h3>
-        <div class="list-group shadow-sm mb-5">
-            {% for author in authors %}
-                <a href="{{ author.get_absolute_url }}"
-                   class="list-group-item list-group-item-action d-flex align-items-start gap-3 catalog-item">
-
-                    {% if author.author_image_url %}
-                        <img src="{{ author.author_image_url }}"
-                             alt="{{ author.full_name }}"
-                             class="rounded shadow-sm"
-                             style="width:80px;height:auto;">
-                    {% else %}
-                        <div class="bg-light rounded d-flex align-items-center justify-content-center"
-                             style="width:80px;height:120px;">
-                            {{ author.full_name }}
-                        </div>
-                    {% endif %}
-
-                    <div class="flex-fill">
-                        <h6 class="mb-0">{{ author.full_name }}</h6>
-                        {% if author.nationality %}
-                            <small class="text-muted">{{ author.nationality }}</small><br>
-                        {% endif %}
-                        {% if author.dob %}
-                            <small>{{ author.dob.year }} - {{ author.dod.year }}</small><br>
-                        {% endif %}
-                    </div>
-                </a>
-            {% endfor %}
+<main class="authors search-page my-4 pb-4">
+    <header class="rounded-3 p-4 p-lg-5">
+        <div class="label mb-2">Ex Libris &nbsp; / &nbsp; Catalog search</div>
+        <h1>{% if query %}Results for “{{ query }}”{% else %}Search the library{% endif %}</h1>
+        <form action="{% url 'search_results' %}" method="get" role="search" aria-label="Refine catalog search" class="input-group mt-4">
+            <input type="search" class="form-control" name="q" value="{{ query }}" aria-label="Search the library"
+                   placeholder="Author, work, book set or volume" required>
+            <button class="btn btn-primary px-4">Search</button>
+        </form>
+    </header>
+    {% if total %}
+        <div class="row gx-lg-5 gy-4 mt-1">
+            <div class="col-lg-3">
+                <nav class="index rounded-3 p-2 shadow-sm" aria-label="Jump to results">
+                    <div class="label p-2 d-none d-lg-block">{{ total|intcomma }} result{{ total|pluralize }}</div>
+                    {% if authors %}<a href="#authors">Authors <strong>{{ authors|length|intcomma }}</strong></a>{% endif %}
+                    {% if works %}<a href="#works">Works <strong>{{ works|length|intcomma }}</strong></a>{% endif %}
+                    {% if booksets %}<a href="#sets">Book sets <strong>{{ booksets|length|intcomma }}</strong></a>{% endif %}
+                    {% if volumes %}<a href="#volumes">Volumes <strong>{{ volumes|length|intcomma }}</strong></a>{% endif %}
+                </nav>
+            </div>
+            <div class="col-lg-9 results">
+                {% if authors %}
+                    <section id="authors">
+                        <h2>Authors <small>{{ authors|length|intcomma }}</small></h2>
+                        {% for author in authors %}
+                            <a class="match" href="{{ author.get_absolute_url }}">
+                                {% include "partials/_author_portrait.html" with lazy=True %}
+                                <div>
+                                    <h3>{{ author.full_name }}</h3>
+                                    {% include "partials/_author_metadata.html" %}
+                                    {% if not author.name_match %}<small class="byline">Mentioned in biography</small>{% endif %}
+                                </div>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% if works %}
+                    <section id="works">
+                        <h2>Works <small>{{ works|length|intcomma }}</small></h2>
+                        {% for work in works %}
+                            <a class="match" href="{{ work.get_absolute_url }}">
+                                <div>
+                                    <h3>{{ work.title }}</h3>
+                                    <div class="byline">{{ work.author }}</div>
+                                    <div class="metadata">
+                                        {% if work.work_type %}{{ work.get_work_type_display }} · {% endif %}
+                                        {% if work.first_published %}{{ work.first_published }} · {% endif %}
+                                        {{ work.volume_count }} volume{{ work.volume_count|pluralize }}
+                                    </div>
+                                </div>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% if booksets %}
+                    <section id="sets">
+                        <h2>Book sets <small>{{ booksets|length|intcomma }}</small></h2>
+                        {% for bookset in booksets %}
+                            <a class="match" href="{{ bookset.get_absolute_url }}">
+                                <div class="art">{% include "partials/_author_volume_cover.html" with volume=bookset %}</div>
+                                <div>
+                                    <h3>{{ bookset.title }}</h3>
+                                    <div class="metadata">{{ bookset.volume_count }} volume{{ bookset.volume_count|pluralize }}</div>
+                                </div>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% if volumes %}
+                    <section id="volumes">
+                        <h2>Volumes <small>{{ volumes|length|intcomma }}</small></h2>
+                        {% for volume in volumes %}
+                            <a class="match" href="{{ volume.get_absolute_url }}">
+                                <div class="art">{% include "partials/_author_volume_cover.html" %}</div>
+                                <div>
+                                    <h3>{{ volume.title }}{% if volume.volume_number %} · Vol. {{ volume.volume_number }}{% endif %}</h3>
+                                    <div class="byline">{% firstof volume.primary_work.author volume.works.all.0.author %}</div>
+                                    <div class="metadata">
+                                        {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
+                                        {% if volume.edition %}<div>{{ volume.edition }}</div>{% endif %}
+                                    </div>
+                                    {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
+                                </div>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+            </div>
         </div>
+    {% elif query %}
+        <section class="text-center py-5">
+            <h2>No results found</h2>
+            <p>Try a surname, a shorter title, or a genre.</p>
+            <a href="{% url 'author_list' %}">Browse authors</a> · <a href="{% url 'work_list' %}">Browse works</a>
+        </section>
     {% endif %}
-
-    {# ------------------------------- WORKS / BOOKSETS ------------------------------- #}
-    {% if works %}
-        <h3 class="mt-4 mb-3">Works</h3>
-        <div class="list-group shadow-sm mb-5">
-
-            {# ----- WORKS ----- #}
-            {% for work in works %}
-                <a href="{{ work.get_absolute_url }}"
-                   class="list-group-item list-group-item-action d-flex align-items-center py-2 catalog-item">
-
-                    <div class="flex-fill">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-semibold">
-                                {{ work.title }}
-                                <span class="small fw-lighter">
-                                    ({{ work.get_work_type_display }})
-                                </span>
-                            </h6>
-                            <i class="bi bi-chevron-right text-muted"></i>
-                        </div>
-
-                        <small class="text-muted">{{ work.author }}</small><br>
-
-                        {% if work.volume_count %}
-                            <small class="text-muted">
-                                {{ work.volume_count }} volume{{ work.volume_count|pluralize }}
-                            </small>
-                        {% endif %}
-                    </div>
-                </a>
-            {% endfor %}
-        </div>
-    {% endif %}
-    {% if booksets %}
-        <h3 class="mt-4 mb-3">Book Sets</h3>
-        <div class="list-group shadow-sm mb-5">
-
-            {# ----- BOOKSETS ----- #}
-            {% for bs in booksets %}
-                <a href="{{ bs.get_absolute_url }}"
-                   class="list-group-item list-group-item-action d-flex align-items-center py-2 catalog-item">
-
-                    {% if bs.cover_url %}
-                        <img src="{{ bs.cover_url }}"
-                             alt="{{ bs.title }}"
-                             class="me-3 rounded"
-                             style="width:70px; height:100px; object-fit:cover;">
-                    {% else %}
-                        <div class="me-3 d-flex align-items-center justify-content-center bg-light border rounded text-muted"
-                             style="width:70px; height:100px; font-size:.8em;">
-                            {{ bs.title }}
-                        </div>
-                    {% endif %}
-
-                    <div class="flex-fill">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-semibold">
-                                {{ bs.title }} <span class="small fw-lighter">(Set)</span>
-                            </h6>
-                            <i class="bi bi-chevron-right text-muted"></i>
-                        </div>
-                        <small class="text-muted">
-                            {{ bs.volume_count }} volume{{ bs.volume_count|pluralize }}
-                        </small>
-                    </div>
-
-                </a>
-            {% endfor %}
-
-        </div>
-    {% endif %}
-
-    {# ------------------------------- VOLUMES ------------------------------- #}
-    {% if volumes %}
-        <h3 class="mt-4 mb-3">Books / Volumes</h3>
-        <div class="list-group shadow-sm mb-5">
-
-            {% for volume in volumes %}
-                <a href="{% url 'volume_detail' volume.pk %}"
-                   class="list-group-item list-group-item-action d-flex align-items-start gap-3 catalog-item">
-
-                    {% if volume.cover_src %}
-                        <img src="{{ volume.cover_src }}"
-                             alt="{{ volume.title }}"
-                             class="rounded shadow-sm"
-                             style="width:80px;height:auto;">
-                    {% else %}
-                        <div class="bg-light rounded d-flex align-items-center justify-content-center"
-                             style="width:80px;height:120px;">
-                            {{ volume.title }}
-                        </div>
-                    {% endif %}
-
-                    <div class="flex-fill">
-                        <h6 class="mb-0"><i>{{ volume.title }} {% if volume.volume_number %}(Vol. {{ volume.volume_number }}){% endif %}</i></h6>
-                        <small class="text-muted">
-                            {% with w=volume.works.all|first %}
-                                {% if w %}
-                                    {{ w.author }}
-                                {% endif %}
-                            {% endwith %}
-                        </small><br>
-                        <small>
-                            {{ volume.publisher }} ({{ volume.publication_year }})
-                        </small><br>
-                        {% if volume.edition %}
-                            <small>{{ volume.edition }}</small><br>
-                        {% endif %}
-                        {% if volume.disposition %}
-                            <small><span style="color:red">THIS VOLUME NO LONGER IN COLLECTION</span></small>
-                        {% endif %}
-                    </div>
-                </a>
-            {% endfor %}
-
-        </div>
-    {% endif %}
-
-    {# NO RESULTS #}
-    {% if not authors and not works and not booksets and not volumes %}
-        <div class="text-center mt-5">
-            <h5 class="text-muted">No results found</h5>
-            <p>Try adjusting your search terms.</p>
-        </div>
-    {% endif %}
-
-{% endblock content %}
+</main>
+{% endblock %}

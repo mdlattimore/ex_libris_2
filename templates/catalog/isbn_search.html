@@ -1,66 +1,100 @@
 {% extends "_base.html" %}
-{% load crispy_forms_tags %}
-
+{% load static crispy_forms_tags %}
+{% block title %}Add volume · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/volume_entry.css' %}">
+    {{ volume_form.media }}
+    <script src="{% static 'js/volume_entry.js' %}" defer></script>
+{% endblock %}
 {% block content %}
-    <br>
-    <h1 class="text-center">Add Book/Volume</h1>
-
-    <div class="container mt-5">
-        <h2 class="mb-4">Book Lookup / Entry</h2>
-
-
-        <form method="post"
-              hx-post="{% url 'isbn_lookup' %}"
-              hx-target="#lookup-result"
-              hx-swap="innerHTML"
-              hx-on:htmx:before-request="document.getElementById('lookup-result').innerHTML = '<p class=\'text-muted\'>Searching...</p>'"
-              class="mb-3">
-
-            {% csrf_token %}
-            <div class="row">
-                <div class="col-md-4">
-                    {{ form|crispy }}
-                    <button type="submit" class="btn btn-primary">
-                        Search by ISBN
-                    </button>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="d-flex flex-column align-items-start gap-2 mt-2">
-
-
-                        <label for="id_works">Works</label>
-                        <div class="d-flex gap-2">
-                            {{ form.works }}
-
-                            <button
-                                    type="button"
-                                    class="btn btn-outline-primary"
-                                    hx-get="{% url 'work_create' %}"
-                                    hx-target="#work-modal"
-                                    hx-swap="innerHTML">
-                                + Add Work
-                            </button>
-                        </div>
-                        <button class="btn btn-outline-secondary"
-                                type="button"
-                                hx-get="{% url 'manual_volume_form' %}"
-                                hx-target="#lookup-result"
-                                hx-swap="innerHTML">
-                            Manually Enter Book
-                        </button>
-                    </div>
-
-                </div>
-            </div>
-
-        </form>
-
-        <div id="lookup-result" class="mt-4">
-            {% include "partials/lookup_result.html" %}
+<main class="works entry-page my-4 pb-4" id="volume-entry">
+    <header class="rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h1 class="me-auto mb-0">Add volume</h1>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-open="author-dialog">+ Add author</button>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-open="work-dialog">+ Add work</button>
         </div>
-    </div>
-    <!-- modal container (like company-modal in the other app) -->
-    <div id="work-modal"></div>
+        <form method="post" id="lookup" action="{% url 'isbn_lookup' %}"
+              hx-post="{% url 'isbn_lookup' %}" hx-target="#lookup-result" hx-sync="this:drop"
+              hx-disabled-elt="#lookup button" hx-indicator="#searching">
+            {% csrf_token %}
+            <label class="form-label" for="id_isbn">ISBN-10 or ISBN-13</label>
+            <div class="d-flex flex-wrap gap-2">
+                <input class="form-control" name="isbn" type="text" id="id_isbn" maxlength="32" required
+                       value="{{ form.isbn.value|default:'' }}" placeholder="Enter or scan an ISBN">
+                <button class="btn btn-primary" type="submit">Search by ISBN</button>
+                <button class="btn btn-outline-dark" type="button" hx-get="{% url 'manual_volume_form' %}"
+                        hx-params="none" hx-target="#lookup-result" hx-sync="#lookup:drop">Enter manually</button>
+            </div>
+        </form>
+        <div id="entry-notice" role="status"></div>
+        <div id="searching" class="htmx-indicator" role="status">Loading volume details…</div>
+    </header>
 
-{% endblock content %}
+    <div id="lookup-result" class="mt-4">{% include "partials/lookup_result.html" %}</div>
+
+    <dialog id="work-dialog" aria-labelledby="work-heading">
+        <form method="post" action="{% url 'work_create' %}" data-entry="work">
+            {% csrf_token %}
+            <div class="dialog-top">
+                <h2 id="work-heading">Add work</h2>
+                <button type="button" class="btn-close" aria-label="Close" data-close></button>
+            </div>
+            <div role="alert" data-errors></div>
+            {{ work_form.title|as_crispy_field }}
+            <div class="d-flex gap-2 align-items-center">
+                <div class="flex-grow-1">{{ work_form.author|as_crispy_field }}</div>
+                <button class="btn btn-sm btn-outline-dark mt-3" type="button" data-open="author-dialog">+ Add author</button>
+            </div>
+            <div class="fields">
+                {{ work_form.work_type|as_crispy_field }}
+                {{ work_form.first_published|as_crispy_field }}
+                {{ work_form.collections|as_crispy_field }}
+                {{ work_form.genre|as_crispy_field }}
+            </div>
+            {{ work_form.notes|as_crispy_field }}
+            {{ work_form.work_ebook_url|as_crispy_field }}
+            {{ work_form.text|as_crispy_field }}
+            <div class="entry-actions">
+                <button type="button" class="btn btn-outline-dark" data-close>Cancel</button>
+                <button class="btn btn-primary" type="submit">Save work</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="author-dialog" aria-labelledby="author-heading">
+        <form method="post" action="{% url 'author_create' %}" data-entry="author">
+            {% csrf_token %}
+            <div class="dialog-top">
+                <h2 id="author-heading">Add author</h2>
+                <button type="button" class="btn-close" aria-label="Close" data-close></button>
+            </div>
+            <div role="alert" data-errors></div>
+            {{ author_form.full_name|as_crispy_field }}
+            <div class="fields">
+                {{ author_form.dob|as_crispy_field }}
+                {{ author_form.dod|as_crispy_field }}
+                {{ author_form.nationality|as_crispy_field }}
+                {{ author_form.author_image_url|as_crispy_field }}
+            </div>
+            {{ author_form.bio|as_crispy_field }}
+            <details>
+                <summary>Additional name fields</summary>
+                <div class="fields mt-3">
+                    {{ author_form.first_name|as_crispy_field }}
+                    {{ author_form.middle_name|as_crispy_field }}
+                    {{ author_form.last_name|as_crispy_field }}
+                    {{ author_form.sort_name|as_crispy_field }}
+                    {{ author_form.match_name|as_crispy_field }}
+                    {{ author_form.slug|as_crispy_field }}
+                </div>
+            </details>
+            <div class="entry-actions">
+                <button type="button" class="btn btn-outline-dark" data-close>Cancel</button>
+                <button class="btn btn-primary" type="submit">Save author</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+{% endblock %}

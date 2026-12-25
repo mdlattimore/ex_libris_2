@@ -1,0 +1,42 @@
+.entry-page header h1 { font-size: clamp(1.9rem, 3vw, 2.55rem); }
+.entry-page #id_isbn { flex: 1 1 16rem; min-width: 0; }
+.entry-page #searching:not(.htmx-request) { display: none; }
+.entry-page #entry-notice:not(:empty), .entry-page #searching { margin-top: .7rem; }
+.entry-page .lookup-match img { max-width: 25%; max-height: 9rem; box-shadow: 2px 4px 8px #24375335; }
+.entry-page dialog, .entry-page #manual-form {
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--ink);
+    border-radius: .6rem;
+    padding: 0 clamp(1rem, 3vw, 2rem);
+    box-shadow: 0 4px 14px #2437530d;
+}
+.entry-page dialog { width: min(42rem, 95vw); max-height: 90dvh; overscroll-behavior: contain; }
+.entry-page dialog::backdrop { background: #14223880; }
+body:has(.entry-page dialog[open]) { overflow: hidden; }
+.entry-page .dialog-top, .entry-page .entry-actions {
+    background: white; display: flex; gap: .75rem; align-items: center;
+    padding: 1rem 0; position: sticky; z-index: 4;
+}
+.entry-page .dialog-top { top: 0; justify-content: space-between; }
+.entry-page .dialog-top h2 { margin: 0; }
+.entry-page .entry-actions { bottom: 0; justify-content: end; border-top: 1px solid var(--rule); }
+.entry-page #manual-form > section, .entry-page details { padding-top: 1.25rem; }
+.entry-page #manual-form > section + section, .entry-page details { border-top: 1px solid var(--rule); }
+.entry-page details { padding-bottom: 1.25rem; }
+.entry-page summary { font-weight: 600; color: #236762; }
+.entry-page .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.3rem; }
+.entry-page .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.entry-page .form-label { font-size: .93rem; font-weight: 600; }
+.entry-page textarea.form-control { min-height: 6rem; height: 7rem; resize: vertical; }
+.entry-page select[multiple] { min-height: 8rem; }
+.entry-page :is(input, select, textarea) { scroll-margin-block: 6rem; }
+.entry-page [data-errors]:not(:empty) { margin-block: 1rem; padding: .75rem; background: #fff0ee; color: #942921; }
+.entry-page .markdownx-preview img { max-width: 100%; }
+.entry-page #id_volume_json { width: 100% !important; }
+@media (max-width: 650px) {
+    .entry-page .fields, .entry-page .fields.three { grid-template-columns: 1fr; }
+    .entry-page .fields > div { min-width: 0; }
+    .entry-page #id_isbn { flex-basis: 100%; }
+}

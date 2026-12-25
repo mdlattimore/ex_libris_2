@@ -1,0 +1,9 @@
+{% if author.nationality or author.dob or author.dod %}
+    <div class="metadata">
+        {{ author.nationality|default:"" }}
+        {% if author.nationality and author.dob or author.nationality and author.dod %} · {% endif %}
+        {% if author.dob and author.dod %}{{ author.dob.year }}–{{ author.dod.year }}
+        {% elif author.dob %}Born {{ author.dob.year }}
+        {% elif author.dod %}Died {{ author.dod.year }}{% endif %}
+    </div>
+{% endif %}

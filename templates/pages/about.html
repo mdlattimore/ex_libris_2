@@ -1,14 +1,91 @@
-{% extends '_base.html' %}
-
-{% block title %}About page{% endblock %}
-
+{% extends "_base.html" %}
+{% block title %}About · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <style>
+        .about-page { --ink: #243753; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; }
+        .about-page a { color: #236762; text-underline-offset: .2em; }
+        .about-page :is(h1,h2,h3) { color: inherit; font-family: Georgia, serif; scroll-margin-top: 6rem; }
+        .about-page .welcome > h1:first-child {
+            background: #f1ebdf;
+            border-top: 4px solid #af8549;
+            border-radius: .5rem;
+            padding: clamp(1.5rem, 4vw, 3rem);
+            margin-bottom: 2rem;
+            font-size: clamp(2.2rem, 4vw, 3.6rem);
+            line-height: 1.1;
+            letter-spacing: -.035em;
+        }
+        .about-page .label, .about-page .welcome > h1:first-child::before {
+            color: #795728;
+            font: 700 .76rem/1.4 system-ui, sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .14em;
+        }
+        .about-page .welcome > h1:first-child::before { content: "About the library"; display: block; margin-bottom: .65rem; }
+        .about-page .prose { font-size: 1.04rem; line-height: 1.8; }
+        .about-page .prose h2 { margin: 2rem 0 1rem; font-size: 1.95rem; }
+        .about-page .prose hr { margin: 2rem 0; border-top: 1px solid #be9a60; opacity: .65; }
+        .about-page .prose img { max-width: 100%; height: auto; }
+        .about-page .prose blockquote { padding-left: 1.25rem; border-left: 3px solid #af8549; }
+        .about-page .welcome > h1 + p { font: 1.35rem/1.55 Georgia, serif; margin-bottom: 1.5rem; }
+        .about-page .guide { border-top: 3px solid var(--ink); background: white; padding: 1.35rem; }
+        .about-page .guide a { display: block; padding-block: .45rem; text-decoration: none; }
+        .about-page .guide a:hover { text-decoration: underline; }
+        .about-page .guide i { margin-right: .6rem; color: #94682f; }
+        .about-page .guide nav + nav { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #ded8cc; }
+        @media (min-width: 992px) {
+            .about-page .guide { position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow-y: auto; }
+        }
+        @media (max-width: 991.98px) {
+            .about-page .guide nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+            .about-page .guide .label { width: 100%; }
+        }
+    </style>
+{% endblock %}
 {% block content %}
-    <br>
-    <br>
-    {{ content.home_html|safe }}
-
-    <br>
-
-    {{ content.about_html|safe }}
-    <br>
-{% endblock content %}
+<main class="about-page my-4 pb-4">
+    <div class="row gx-lg-5 gy-4">
+        <article class="col-lg-8 prose">
+            <div class="welcome">
+                {% if not content.home_content %}<h1>About Ex Libris</h1>{% endif %}
+                {{ content.home_html|safe }}
+            </div>
+            {% if content.about_content %}
+                <div class="story">{{ content.about_html|safe }}</div>
+            {% endif %}
+        </article>
+        <aside class="col-lg-4">
+            <div class="guide rounded-3 shadow-sm">
+                <nav aria-label="On this page" id="about-contents" hidden>
+                    <div class="label mb-1">On this page</div>
+                </nav>
+                <nav aria-label="Explore the library">
+                    <div class="label mb-1">Explore the library</div>
+                    <a href="{% url 'author_list' %}"><i class="bi bi-pen" aria-hidden="true"></i>Authors</a>
+                    <a href="{% url 'work_list' %}"><i class="bi bi-journal-text" aria-hidden="true"></i>Works</a>
+                    <a href="{% url 'collection_list' %}"><i class="bi bi-collection" aria-hidden="true"></i>Collections</a>
+                    <a href="{% url 'volume_list' %}"><i class="bi bi-book" aria-hidden="true"></i>Volumes</a>
+                    <a href="{% url 'bookshelf_list' %}"><i class="bi bi-bookshelf" aria-hidden="true"></i>Bookshelves</a>
+                    <a href="{% url 'bookset_list' %}"><i class="bi bi-stack" aria-hidden="true"></i>Book sets</a>
+                </nav>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+    (() => {
+        const contents = document.getElementById("about-contents");
+        const headings = document.querySelectorAll(".about-page .prose :is(h1, h2)");
+        if (headings.length < 2) return;
+        headings.forEach((heading, index) => {
+            if (!heading.id) heading.id = "about-section-" + index;
+            const link = document.createElement("a");
+            link.href = "#" + heading.id;
+            link.textContent = heading.textContent.trim();
+            contents.append(link);
+        });
+        contents.hidden = false;
+    })();
+</script>
+{% endblock %}

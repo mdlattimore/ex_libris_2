@@ -86,7 +86,7 @@ class VolumeForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['works'].label = "Works (Add Work Button Above)"
+        self.fields['works'].label = "Works"
         self.helper = FormHelper()
         self.helper.form_tag = False
         self.helper.layout = Layout(
@@ -304,8 +304,39 @@ class AuthorCreateForm(forms.ModelForm):
         ))
 
 
+def normalize_entry_isbn(value, length=None):
+    number = "".join(value.split()).replace("-", "").upper()
+    valid = (
+        len(number) == 13 and number.isdecimal()
+        or len(number) == 10 and number[:9].isdecimal()
+        and (number[-1].isdecimal() or number[-1] == "X")
+    )
+    if not valid or (length and len(number) != length):
+        message = f"Enter an ISBN-{length}." if length else "Enter an ISBN-10 or ISBN-13."
+        raise forms.ValidationError(message)
+    return number
+
+
 class ISBNSearchForm(forms.Form):
-    isbn = forms.CharField(max_length=14, label='ISBN')
+    isbn = forms.CharField(max_length=32, label="ISBN")
+
+    def clean_isbn(self):
+        return normalize_entry_isbn(self.cleaned_data["isbn"])
+
+
+class VolumeEntryForm(VolumeForm):
+    """Creation-only labels and validation for the ISBN and manual entry forms."""
+
+    isbn10 = forms.CharField(max_length=32, required=False, label="ISBN-10")
+    isbn13 = forms.CharField(max_length=32, required=False, label="ISBN-13")
+
+    def clean_isbn10(self):
+        value = self.cleaned_data["isbn10"]
+        return normalize_entry_isbn(value, 10) if value else None
+
+    def clean_isbn13(self):
+        value = self.cleaned_data["isbn13"]
+        return normalize_entry_isbn(value, 13) if value else None
 
 
 class DevNoteCreateForm(forms.ModelForm):

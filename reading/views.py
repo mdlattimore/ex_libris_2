@@ -1,4 +1,5 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Prefetch
 from django.shortcuts import render, get_object_or_404
 from django.views.generic import DetailView, ListView, CreateView, UpdateView, \
     DeleteView
@@ -23,25 +24,47 @@ class ReadingPathUpdateView(UpdateView):
     template_name = "reading/reading_path_create_update.html"
     fields = "__all__"
 
+
+def add_progress(path):
+    items = path.items.all()
+    status = ReadingPathItem.Status
+    path.total = len(items)
+    path.completed = sum(item.status == status.COMPLETE for item in items)
+    path.current = next((item for item in items if item.status == status.READING), None)
+    if path.current is None:
+        path.current = next((item for item in items if item.status == status.PLANNED), None)
+
+
 class ReadingPathDetailView(DetailView):
     model = ReadingPath
-    context_object_name = 'readingpath'
+    context_object_name = "readingpath"
     template_name = "reading/reading_path_detail.html"
+    queryset = ReadingPath.objects.select_related("owner").prefetch_related(
+        Prefetch("items", queryset=ReadingPathItem.objects.select_related(
+            "work__author", "source_volume__cover_image"
+        ))
+    )
 
-
+    def get_context_data(self, **kwargs):
+        add_progress(self.object)
+        return super().get_context_data(**kwargs)
 
 
 class ReadingPathListView(ListView):
     model = ReadingPath
-    context_object_name = 'readingpaths'
+    context_object_name = "readingpaths"
     template_name = "reading/reading_path_list.html"
+    queryset = ReadingPath.objects.order_by("name", "pk").prefetch_related(
+        Prefetch("items", queryset=ReadingPathItem.objects.select_related("work").only(
+            "reading_path_id", "status", "work__title"
+        ))
+    )
 
+    def get_context_data(self, **kwargs):
+        for path in self.object_list:
+            add_progress(path)
+        return super().get_context_data(**kwargs)
 
-# class ReadingListItemCreateView(CreateView):
-#     model = ReadingListItem
-#     context_object_name = 'item'
-#     template_name = "reading/reading_path_item_create_update.html"
-#     fields = ["volume", "position", "notes", "status"]
 
 class ReadingPathItemCreateView(LoginRequiredMixin, CreateView):
     model = ReadingPathItem
