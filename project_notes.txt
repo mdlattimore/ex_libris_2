@@ -10,3 +10,9 @@ fly ssh sftp get [path/to/remote/file] [path/to/local/save] (eg, /Users/mark/Dow
 
 e.g.
 fly ssh sftp get pick_audit_20250826.csv /Users/mark/Downloads/pick_audit.csv
+
+
+last commit for old display
+commit 634135baaf8f8f53ba053b5b4de9dff5b591105a (HEAD -> main)
+Author: Mark D. Lattimore <mark.d.lattimore@gmail.com>
+Date:   Fri Dec 25 13:35:53 2026 -0500
