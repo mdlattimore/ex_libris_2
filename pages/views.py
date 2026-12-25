@@ -34,26 +34,25 @@ class DashboardView(TemplateView):
     template_name = "pages/dashboard.html"
 
     def get_context_data(self, **kwargs):
-        all_volumes = Volume.objects.all()
-        num_volumes = all_volumes.count()
-        vol_idx = random.randint(0, num_volumes - 1)
-        rand_vol = all_volumes[vol_idx]
-        cover = rand_vol.cover_src
-        blurb = rand_vol.description
-        rand_title = rand_vol.title
-
-        context = super(DashboardView, self).get_context_data(**kwargs)
-        context["volumes"] = all_volumes
-        context["works"] = Work.objects.all()
-        context["authors"] = Author.objects.all()
-        context["sets"] = BookSet.objects.all()
-        context["cover"] = cover
-        context["blurb"] = blurb
-        context["title"] = rand_title
-        context["rand_vol"] = rand_vol
-
-
+        context = super().get_context_data(**kwargs)
+        volumes = Volume.objects.all()
+        count = volumes.count()
+        context.update(
+            volume_count=count,
+            work_count=Work.objects.count(),
+            author_count=Author.objects.count(),
+            set_count=BookSet.objects.count(),
+        )
+        if self.request.user.is_staff:
+            context["acquisitions"] = volumes.filter(
+                acquisition_date__isnull=False
+            ).order_by("-acquisition_date", "-pk")[:5]
+        elif count:
+            context["rand_vol"] = volumes.select_related(
+                "cover_image", "primary_work__author"
+            )[random.randrange(count)]
         return context
+
 
 class HomePageView(SiteContentMixin, TemplateView):
     template_name = "pages/home.html"

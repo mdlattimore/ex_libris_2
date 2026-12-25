@@ -1,0 +1,20 @@
+{% load humanize %}
+<section class="ranking">
+    <h3>{{ heading }}</h3>
+    <ol class="list-unstyled mb-0">
+        {% for entry in entries %}
+            <li>
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    {% if ranked %}<span class="rank" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{% endif %}
+                    <a href="{% url route entry.slug %}">{% firstof entry.full_name entry.name %}</a>
+                    <strong class="ms-auto">{{ entry.count|intcomma }}</strong>
+                </div>
+                <div class="track" aria-hidden="true">
+                    <div style="width: {% widthratio entry.count entries.0.count 100 %}%"></div>
+                </div>
+            </li>
+        {% empty %}
+            <li class="text-secondary">No entries yet.</li>
+        {% endfor %}
+    </ol>
+</section>

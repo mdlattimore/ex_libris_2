@@ -1,5 +1,7 @@
+from string import ascii_uppercase
+
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, get_object_or_404
 from django.template.loader import render_to_string
@@ -142,17 +144,21 @@ class AuthorListView(ListView):
             .order_by("sort_title")
         )
 
-        return (
-            Author.objects
-            .prefetch_related(Prefetch("works", queryset=works_qs))
-            .order_by("sort_name")
-        )
+        authors = Author.objects.prefetch_related(Prefetch("works", queryset=works_qs))
+        self.query = self.request.GET.get("q", "").strip()
+        self.letter = self.request.GET.get("letter", "").upper()
+        if self.query:
+            authors = authors.filter(full_name__icontains=self.query)
+        if len(self.letter) == 1 and self.letter in ascii_uppercase:
+            authors = authors.filter(sort_name__istartswith=self.letter)
+        else:
+            self.letter = ""
+        return authors.order_by("sort_name", "pk")
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
-        # If you're already ordering by sort_name in the queryset,
-        # you don't need to sort again here.
+        context = super().get_context_data(
+            alphabet=ascii_uppercase, letter=self.letter, query=self.query, **kwargs
+        )
         authors = list(context["authors"])
 
         for author in authors:
@@ -177,16 +183,14 @@ class AuthorDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         author = self.object
 
-        # Keep your existing works logic (whatever it is)
-        context["works"] = author.works.all().order_by("first_published")  #
-        # adjust field
-
-        # Add volumes linked to any of the author's works
+        context["works"] = author.works.order_by(
+            F("first_published").asc(nulls_last=True), "sort_title"
+        )
         context["volumes"] = (
-            Volume.objects
-            .filter(works__author=author)
+            Volume.objects.filter(works__author=author)
+            .select_related("cover_image")
             .distinct()
-            .order_by("sort_title")  # adjust if you sort differently
+            .order_by("sort_title")
         )
         return context
 

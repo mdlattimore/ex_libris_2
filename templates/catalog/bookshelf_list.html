@@ -1,53 +1,97 @@
-{#{% extends "_base.html" %}#}
-{##}
-{#{% block content %}#}
-{#    <br>#}
-{#    <h1 class="text-center">Collections</h1><br>#}
-{#    {% for collection in collections %}#}
-{#        <a href="{% url 'collection_detail' collection.pk %}" style="text-decoration: none">#}
-{#        <div class="card" style="width: 18rem;">#}
-{#            <div class="card-header text-center">#}
-{#                {{ collection.name }}#}
-{#            </div>#}
-{#            <div class="card-body">#}
-{#                {{ collection.description }}#}
-{#            </div>#}
-{#        </div>#}
-{#        </a>#}
-{#    {% endfor %}#}
-{#{% endblock content %}#}
-
 {% extends "_base.html" %}
-
+{% load humanize %}
+{% block title %}Bookshelves · Ex Libris{% endblock %}
+{% load static %}
+{% block css %}
+{{ block.super }}
+<style>
+    .shelves { --ink: #243753; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; }
+    .shelves header { background: #f1ebdf; border-top: 4px solid #af8549; }
+    .shelves h1, .shelves h2 { font-family: Georgia, serif; color: inherit; }
+    .shelves h1 { font-size: clamp(2.2rem, 4vw, 3.6rem); letter-spacing: -.035em; }
+    .shelves .label { color: #795728; font-size: .76rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; }
+    .shelves .btn-primary { background: var(--ink); border-color: var(--ink); }
+    .shelves .btn-primary:hover { background: #355576; }
+    .shelves .directory { display: grid; gap: 1.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 767px) { .shelves .directory { grid-template-columns: 1fr; } }
+    .shelves .shelf-link { display: block; height: 100%; background: white; color: inherit;
+        text-decoration: none; border-radius: .55rem; box-shadow: 0 3px 12px #24375312; }
+    .shelves .preview {
+        display: flex; align-items: end; justify-content: center; gap: 4%; position: relative;
+        height: 10.5rem; padding: 1.25rem 5% 0; background: linear-gradient(#eae3d7, #f8f5ee 80%, #e0d5c3);
+        border-radius: .55rem .55rem 0 0;
+    }
+    .shelves .preview::after { content: ""; position: absolute; inset: 100% 0 auto; height: 10px;
+        background: linear-gradient(#e3c9a1, #d2af7a 30%, #b38c59 31%, #997143);
+        box-shadow: 0 6px 7px -4px #52371655; }
+    .shelves .cover { max-width: 22%; max-height: 100%; box-shadow: 3px 3px 7px #19294040; border-radius: 2px 4px 1px 1px; }
+    .shelves .cloth { width: 6rem; aspect-ratio: 2/3; display: grid; place-items: center; padding: .65rem;
+        background: var(--ink); color: #f6dfaf; outline: 1px solid #be9a60; outline-offset: -6px;
+        font: .87rem/1.2 Georgia, serif; text-align: center; }
+    .shelves .cloth:nth-child(2n) { background: #345750; }
+    .shelves .cloth:nth-child(3) { background: #713f39; }
+    .shelves .cloth span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .shelves h2 { font-size: 1.55rem; margin: 0; }
+    .shelves .shelf-link:is(:hover,:focus-visible) h2 { text-decoration: underline; color: #236762; }
+    .shelves .summary { padding: 2rem 1.5rem 1.5rem; }
+    .shelves .summary p { margin: .6rem 0 0; color: #566477; line-height: 1.6; }
+    .shelves .count, .shelves .reset { color: #236762; }
+</style>
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
 {% block content %}
-    <div class="container">
-        <br>
-        <h1 class="text-center mb-1">Bookshelves</h1>
-        <p class="text-center" style="font-size: 1em;">Curated groups of books, focused on a single theme, author, or genre.</p>
-
-        <br>
-        <!-- Bootstrap responsive grid -->
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-            {% for bookshelf in bookshelves %}
-                <div class="col">
-                    <a href="{{ bookshelf.get_absolute_url }}" class="text-decoration-none text-dark">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header text-center">
-                                {{ bookshelf.name }}
-                            </div>
-                            <div class="card-body">
-                                {% if bookshelf.description %}
-                                    <p class="card-text small text-muted">
-                                        {{ bookshelf.description|truncatewords:30 }}
-                                    </p>
-                                {% else %}
-                                    <p class="card-text text-muted fst-italic small">No description available.</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            {% endfor %}
+<main class="shelves my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap align-items-baseline gap-1 column-gap-3">
+            <h1>Bookshelves</h1>
+            <p class="small text-secondary mb-0">Browse volumes grouped by theme, author, or genre.</p>
         </div>
+        <form class="row g-2 mt-1" method="get" role="search">
+            <div class="col-12 col-md">
+                <input type="search" name="q" class="form-control form-control-sm" value="{{ query }}"
+                       placeholder="Search shelf names and descriptions" aria-label="Search shelf names and descriptions">
+            </div>
+            <div class="col col-md-4">
+                <select name="sort" class="form-select form-select-sm" aria-label="Sort bookshelves">
+                    <option value="name">Name A–Z</option>
+                    <option value="size" {% if by_size %}selected{% endif %}>Most volumes first</option>
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-sm btn-primary px-4">Search</button></div>
+        </form>
+    </header>
+    <div class="d-flex flex-wrap align-items-center gap-3 py-4">
+        <span class="me-auto">{{ bookshelves|length|intcomma }} bookshel{{ bookshelves|length|pluralize:"f,ves" }}</span>
+        {% if query or by_size %}<a class="reset" href="{% url 'bookshelf_list' %}">Reset</a>{% endif %}
+        {% if user.is_authenticated %}
+            <a class="btn btn-sm btn-outline-dark" href="{% url 'bookshelf_create' %}">+ Add bookshelf</a>
+        {% endif %}
     </div>
-{% endblock content %}
+    <ul class="directory list-unstyled">
+        {% for shelf in bookshelves %}
+            <li>
+                <a class="shelf-link" href="{{ shelf.get_absolute_url }}">
+                    <div class="preview" aria-hidden="true">
+                        {% for volume in shelf.preview_volumes %}
+                            {% include "partials/_author_volume_cover.html" %}
+                        {% empty %}
+                            <i class="bi bi-bookshelf display-4 align-self-center text-secondary"></i>
+                        {% endfor %}
+                    </div>
+                    <div class="summary">
+                        <div class="d-flex flex-wrap align-items-baseline gap-2">
+                            <h2 class="me-auto">{{ shelf.name }}</h2>
+                            <small class="count">{{ shelf.volume_count|intcomma }} volume{{ shelf.volume_count|pluralize }}</small>
+                        </div>
+                        {% if shelf.description %}
+                            <p>{{ shelf.description|truncatewords:30 }}</p>
+                        {% endif %}
+                    </div>
+                </a>
+            </li>
+        {% empty %}
+            <li>{% if query %}No bookshelves match “{{ query }}”.{% else %}No bookshelves yet.{% endif %}</li>
+        {% endfor %}
+    </ul>
+</main>
+{% endblock %}

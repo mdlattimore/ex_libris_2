@@ -1,10 +1,10 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Prefetch
+from django.db.models import Case, Count, F, Prefetch, Q, When
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, DetailView, CreateView, UpdateView
 from django.views.generic.list import MultipleObjectMixin
 
-from catalog.models import Bookshelf, Volume, Work
+from catalog.models import Bookshelf, Volume
 
 
 class BookshelfCreateView(LoginRequiredMixin, CreateView):
@@ -36,10 +36,33 @@ class BookshelfListView(ListView):
     template_name = "catalog/bookshelf_list.html"
 
     def get_queryset(self):
-        return(
-            Bookshelf.objects
-            .prefetch_related("volumes")
-        ).order_by("name")
+        self.query = self.request.GET.get("q", "").strip()
+        shelves = Bookshelf.objects.annotate(volume_count=Count("volumes"))
+        if self.query:
+            shelves = shelves.filter(
+                Q(name__icontains=self.query) | Q(description__icontains=self.query)
+            )
+        self.by_size = self.request.GET.get("sort") == "size"
+        order = ("-volume_count", "name") if self.by_size else ("name",)
+        previews = (
+            Volume.objects.select_related("cover_image")
+            .only("title", "cover_url", "cover_image__image_display")
+            .order_by(
+                Case(
+                    When(cover_image__isnull=False, then=0),
+                    When(cover_url__gt="", then=1),
+                    default=2,
+                ),
+                "sort_title", "pk",
+            )[:4]
+        )
+        return shelves.order_by(*order).prefetch_related(
+            Prefetch("volumes", queryset=previews, to_attr="preview_volumes")
+        )
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(query=self.query, by_size=self.by_size, **kwargs)
+
 
 # class CollectionDetailView(DetailView):
 #     model = Collection
@@ -51,27 +74,29 @@ class BookshelfDetailView(DetailView, MultipleObjectMixin):
     context_object_name = "bookshelf"
     template_name = "catalog/bookshelf_detail.html"
     paginate_by = 36
-
-
-
-    def get_queryset(self):
-        volumes_qs = (
-            Volume.objects
-            .select_related("cover_image", "primary_work__author")
-            .prefetch_related("works__author")
-            .order_by("sort_title")
-        )
-
-        return (
-            Bookshelf.objects
-            .prefetch_related(Prefetch("volumes", queryset=volumes_qs))
-        )
+    sort_options = {
+        "title": ("sort_title", "pk"),
+        "newest": (F("publication_year").desc(nulls_last=True), "sort_title", "pk"),
+        "oldest": (F("publication_year").asc(nulls_last=True), "sort_title", "pk"),
+        "acquired": (F("acquisition_date").desc(nulls_last=True), "sort_title", "pk"),
+    }
 
     def get_context_data(self, **kwargs):
-        bookshelf = self.get_object()
-        # This will use the prefetched queryset from get_queryset()
-        volumes = bookshelf.volumes.all()
-        return super().get_context_data(object_list=volumes, **kwargs)
+        sort = self.request.GET.get("sort", "title")
+        if sort not in self.sort_options:
+            sort = "title"
+        volumes = (
+            self.object.volumes.select_related("cover_image", "primary_work__author")
+            .prefetch_related("works__author")
+            .order_by(*self.sort_options[sort])
+        )
+        return super().get_context_data(
+            object_list=volumes,
+            sort=sort,
+            list_mode=self.request.GET.get("view") == "list",
+            **kwargs,
+        )
+
 
 def bookshelf_redirect_by_id(request, pk):
     bookshelf = get_object_or_404(Bookshelf, pk=pk)

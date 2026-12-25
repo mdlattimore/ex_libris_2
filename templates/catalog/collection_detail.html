@@ -1,88 +1,76 @@
-{#{% extends "_base.html" %}#}
-{##}
-{#{% block content %}#}
-{##}
-{#    <br><br>#}
-{#    <h1 class="text-center display-6">{{ collection.name }} Collection</h1>#}
-{#    <p class="text-center">{{ collection.description }}</p>#}
-{##}
-{##}
-{##}
-{#    {% for work in collection.works.all %}#}
-{#        <div class="row">#}
-{#        <div class="col-md-6">#}
-{#            <a href="{% url 'work_detail' work.pk %}">#}
-{#                {{ work.title }} by {{ work.author }}#}
-{#            </a>#}
-{#        </div>#}
-{#        </div>#}
-{#    {% endfor %}#}
-{##}
-{##}
-{#    <br>#}
-{#    {% if user.is_authenticated %}#}
-{#        <a href="{% url 'collection_update' collection.pk %}" class="btn btn-primary">Update</a>#}
-{#    {% endif %}#}
-{#    <br><br>#}
-{##}
-{##}
-{##}
-{##}
-{#{% endblock content %}#}
-
 {% extends "_base.html" %}
-
+{% load static humanize %}
+{% block title %}{{ collection.name }} · Collections · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <style>
+        .collection .intro { max-width: 68ch; line-height: 1.75; }
+        .collection .entry h3 { font-size: 1.4rem; margin: .25rem 0; }
+        .collection .numbers { font: 1.4rem Georgia, serif; color: #94682f; min-width: 2rem; }
+        .collection .btn.active { background: var(--ink); border-color: var(--ink); }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container my-4">
-
-    <!-- Header -->
-    <div class="text-center mb-4">
-        <h1 class="display-6">{{ collection.name }}</h1>
-
-        {% if collection.description %}
-            <p class="lead text-muted mt-2">
-                {{ collection.description }}
-            </p>
+<main class="works collection my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+            <a href="{% url 'collection_list' %}" class="label me-auto">← All collections</a>
+            <span class="small">
+                {{ works|length|intcomma }} work{{ works|length|pluralize }} · {{ author_count|intcomma }} author{{ author_count|pluralize }}
+            </span>
+            {% if user.is_authenticated %}
+                <a class="btn btn-sm btn-outline-dark" href="{% url 'collection_update' collection.pk %}">Edit collection</a>
+            {% endif %}
+        </div>
+        <h1>{{ collection.name }}</h1>
+        {% if collection.description %}<p class="intro">{{ collection.description|linebreaksbr }}</p>{% endif %}
+    </header>
+    <div class="d-flex align-items-center flex-wrap gap-3 py-4">
+        <h2 class="me-auto mb-0">Contents</h2>
+        {% if works|length > 1 %}
+            <nav class="btn-group" aria-label="Sort works by">
+                <a href="?sort=title" class="btn btn-sm btn-outline-dark {% if sort == 'title' %}active{% endif %}"
+                   {% if sort == 'title' %}aria-current="page"{% endif %}>Title</a>
+                <a href="?sort=author" class="btn btn-sm btn-outline-dark {% if sort == 'author' %}active{% endif %}"
+                   {% if sort == 'author' %}aria-current="page"{% endif %}>Author</a>
+                <a href="?sort=year" class="btn btn-sm btn-outline-dark {% if sort == 'year' %}active{% endif %}"
+                   {% if sort == 'year' %}aria-current="page"{% endif %}>First published</a>
+            </nav>
         {% endif %}
     </div>
-
-    <!-- Works list -->
-    <div class="card shadow-sm">
-    <div class="card-header fw-semibold">
-        Works in this Collection
-    </div>
-
-    <ul class="list-group list-group-flush">
-        {% for work in collection.works.all %}
-            <li class="list-group-item position-relative">
-                <a href="{% url 'work_detail' work.pk %}"
-                   class="stretched-link text-decoration-none"></a>
-
-                <div class="fw-semibold">
-                    {{ work.title }}
-                </div>
-                <div class="text-muted small">
-                    {{ work.author }}
+    <ol class="list-unstyled">
+        {% for work in works %}
+            <li class="entry">
+                <div class="row align-items-center gy-2">
+                    <div class="col-md-6 d-flex gap-3">
+                        <span class="numbers" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+                        <div>
+                            <div class="label">
+                                {{ work.get_work_type_display|default:"Work" }}
+                                {% if work.first_published %} · {{ work.first_published }}{% endif %}
+                            </div>
+                            <h3><a class="title" href="{{ work.get_absolute_url }}">{{ work.title }}</a></h3>
+                            <a href="{{ work.author.get_absolute_url }}">{{ work.author }}</a>
+                        </div>
+                    </div>
+                    {% if work.volumes.all %}
+                        <div class="col-md-6">
+                            <div class="strip">
+                                {% for volume in work.volumes.all %}
+                                    <a href="{{ volume.get_absolute_url }}" aria-label="{{ volume.title }}" title="{{ volume.title }}">
+                                        {% include "partials/_author_volume_cover.html" %}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
                 </div>
             </li>
         {% empty %}
-            <li class="list-group-item text-muted fst-italic">
-                No works have been added to this collection yet.
-            </li>
+            <li class="entry text-secondary">No works have been added to this collection yet.</li>
         {% endfor %}
-    </ul>
-</div>
-
-
-    <!-- Actions -->
-    {% if user.is_authenticated %}
-        <div class="text-center mt-4">
-            <a href="{% url 'collection_update' collection.pk %}"
-               class="btn btn-outline-primary">
-                Edit Collection
-            </a>
-        </div>
-    {% endif %}
-
-</div>
-{% endblock content %}
+    </ol>
+</main>
+{% endblock %}

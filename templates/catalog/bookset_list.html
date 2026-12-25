@@ -1,46 +1,85 @@
 {% extends "_base.html" %}
-{% block content %}
-    <div class="container mt-4">
-        <h1 class="text-center mb-1">Book Sets</h1>
-        <p class="text-center" style="font-size: 1em;">A group of volumes published or packaged as a unit. May or may
-            not be 'boxed.'</p>
-
-
-        <div class="mt-3 list-container">
-            {% include "partials/work_or_bookset_row.html" %}
-        </div>
-        <br>
-        {% if is_paginated %}
-            <nav>
-                {% if page_obj.has_previous %}
-                    <a href="?page={{ page_obj.previous_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Prev</a>
-                {% endif %}
-
-                &emsp;Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}&emsp;
-
-                {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Next</a>
-                {% endif %}
-            </nav>
-        {% endif %}
-    </div>
-
-    <script>
-        document.addEventListener("click", function (e) {
-            const item = e.target.closest(".outer-link");
-            if (!item) return;
-
-            // If the click hit a real link inside, let it behave normally
-            if (e.target.closest("a")) return;
-
-            // Otherwise navigate to the row's URL
-            window.location = item.dataset.url;
-        });
-    </script>
-
+{% load static humanize %}
+{% block title %}Book sets · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+    <style>
+        .sets .strip { align-items: end; padding-bottom: 0; border-bottom: 6px solid #b38c59; }
+        .sets .strip a { text-align: center; }
+        .sets .strip small { display: block; margin-bottom: .3rem; }
+        .sets .strip a:hover small { text-decoration: underline; }
+        .sets .set-art { flex: 0 0 5rem; }
+        .sets .set-art img { max-width: 100%; max-height: 7rem; box-shadow: 2px 4px 8px #17263c30; }
+    </style>
 {% endblock %}
-
-
-
-
-
+{% block content %}
+<main class="works sets my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <h1>Book sets</h1>
+        <form class="d-flex flex-wrap gap-2 gap-md-3 align-items-center mt-2" role="search" method="get">
+            <input class="form-control form-control-sm flex-grow-1 w-auto" type="search" name="q" value="{{ query }}"
+                   placeholder="Set, volume, author or publisher" aria-label="Set, volume, author or publisher">
+            <label class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="boxed" value="1" {% if boxed %}checked{% endif %}>
+                Boxed sets only
+            </label>
+            <button class="btn btn-sm btn-primary px-4">Search</button>
+        </form>
+    </header>
+    <div class="d-flex justify-content-between py-4">
+        <span>
+            {% if is_paginated %}{{ page_obj.start_index }}–{{ page_obj.end_index }} of {% endif %}
+            {{ paginator.count|intcomma }} book set{{ paginator.count|pluralize }}
+        </span>
+        {% if query or boxed %}<a href="{% url 'bookset_list' %}">Reset</a>{% endif %}
+    </div>
+    {% for bookset in items %}
+        <article class="entry">
+            <div class="row gy-3 align-items-center">
+                <div class="col-md-6">
+                    <a href="{{ bookset.get_absolute_url }}" class="title d-flex align-items-center gap-3">
+                        {% with cover=bookset.cover_src %}
+                            {% if cover %}
+                                <div class="set-art"><img src="{{ cover }}" loading="lazy" alt=""></div>
+                            {% endif %}
+                        {% endwith %}
+                        <div>
+                            <div class="label">{% if bookset.is_box_set %}Boxed set{% else %}Book set{% endif %}</div>
+                            <h2>{{ bookset.title }}</h2>
+                            <div>{{ bookset.author }}</div>
+                            <small class="text-secondary">{% include "partials/_set_count.html" %}</small>
+                        </div>
+                    </a>
+                </div>
+                {% if bookset.volumes.all %}
+                    <div class="col-md-6">
+                        <div class="strip">
+                            {% for volume in bookset.volumes.all %}
+                                <a href="{{ volume.get_absolute_url }}" aria-label="{{ volume.title }}" title="{{ volume.title }}">
+                                    {% if volume.volume_number %}<small>Vol. {{ volume.volume_number }}</small>{% endif %}
+                                    {% include "partials/_author_volume_cover.html" %}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <p class="entry text-center">No book sets found.</p>
+    {% endfor %}
+    {% if is_paginated %}
+        <nav class="d-flex align-items-center justify-content-center gap-3 py-4" aria-label="Book set pages">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-outline-dark btn-sm" href="{% querystring page=page_obj.previous_page_number %}">← Previous</a>
+            {% endif %}
+            Page {{ page_obj.number }} of {{ paginator.num_pages }}
+            {% if page_obj.has_next %}
+                <a class="btn btn-outline-dark btn-sm" href="{% querystring page=page_obj.next_page_number %}">Next →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</main>
+{% endblock %}

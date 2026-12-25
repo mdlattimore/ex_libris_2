@@ -1,93 +1,124 @@
-
-
 {% extends "_base.html" %}
-
+{% load static humanize %}
+{% block title %}Volumes · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/volume_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
 {% block content %}
-    <h1 class="display-6 text-center mt-3">All Books</h1>
-    <form method="get" class="d-flex gap-2 align-items-center justify-content-center mb-3">
-        <input type="hidden" name="view" value="{{ view }}">
-
-        <select name="sort" class="form-select-sm w-auto" onchange="this.form.submit()">
-            <option value="date_added" {% if sort == "date_added" %}selected{% endif %}>Date added</option>
-            <option value="title" {% if sort == "title" %}selected{% endif %}>Title</option>
-            <option value="author" {% if sort == "author" %}selected{% endif %}>Author</option>
-            <option value="pub_year" {% if sort == "pub_year" %}selected{% endif %}>Publication year</option>
-            <option value="publisher" {% if sort == "publisher" %}selected{% endif %}>Publisher</option>
-            <option value="acq_date" {% if sort == "acq_date" %}selected{% endif %}>Acquisition date</option>
-            <option value="status" {% if sort == "status" %}selected{% endif %}>Status</option>
-            <option value="value" {% if sort == "value" %}selected{% endif %}>Estimated value</option>
-            <option value="isbn" {% if sort == "isbn" %}selected{% endif %}>ISBN</option>
-        </select>
-
-        <select name="dir" class="form-select-sm w-auto" onchange="this.form.submit()">
-            <option value="asc" {% if dir == "asc" %}selected{% endif %}>Asc</option>
-            <option value="desc" {% if dir == "desc" %}selected{% endif %}>Desc</option>
-        </select>
-
-        {# preserve other filters/search params later by adding hidden inputs #}
-    </form>
-    <div class="d-flex justify-content-center">
-        <a href="{% url 'volume_list' %}?view=grid&sort={{ sort }}&dir=
-                {{ dir }}{% if show_all %}&show_all={{ show_all }}{% endif %}"><i class="bi bi-grid-3x3-gap-fill"
-                                                                                  style="font-size:1.25rem"></i></a>&emsp;
-
-        <a href="{% url 'volume_list' %}?view=list&sort={{ sort }}&dir=
-                {{ dir }}{% if show_all %}&show_all={{ show_all }}{% endif %}"><i class="bi bi-list-ul"
-                                                                                  style="font-size:1.25rem"></i>
-        </a>&emsp;
-
-        {% if show_all %}
-            <a href="?view={{ view }}&sort={{ sort }}&dir={{ dir }}">Paginate</a>
-        {% else %}
-            <a href="?view={{ view }}&sort={{ sort }}&dir={{ dir }}&show_all">Show all</a>
-        {% endif %}
-
-
-    </div>
-    <br>
-
-
-    {# Grid Display #}
-    {% if view == "grid" %}
-        <div class="row g-3">
-            {% for volume in volumes %}
-                <div class="col-md-6 col-lg-4">
-                    <a href="{{ volume.get_absolute_url }}" class="text-decoration-none text-reset">
-                        {% include "partials/volume_card.html" %}
-                    </a>
-                </div>
-            {% endfor %}
-        </div>
-
-
-        {# List Display #}
-    {% else %}
-        <div>
-            {% for volume in volumes %}
-                <div class="vstack gap-3">
-                    <a href="{{ volume.get_absolute_url }}" class="text-decoration-none text-reset">
-                        {% include "partials/volume_list_entry.html" %}
-                    </a>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-    <br>
-
-    {% if is_paginated %}
-        <nav>
-            {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Prev</a>
+<main class="volumes my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h1 class="mb-0">Volumes</h1>
+            {% if user.is_authenticated %}
+                <a href="{% url 'isbn_lookup' %}" class="btn btn-outline-dark btn-sm">+ Quick add</a>
             {% endif %}
-
-            &emsp;Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}&emsp;
-
+        </div>
+        <form class="volume-filters row g-2 mt-1" method="get" role="search">
+            <input type="hidden" name="view" value="{{ view }}">
+            {% if show_all %}<input type="hidden" name="show_all" value="1">{% endif %}
+            <div class="col-12 col-md-9">
+                <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
+                       placeholder="Title, author, publisher or ISBN" aria-label="Title, author, publisher or ISBN">
+            </div>
+            <div class="col-12 col-md-3">
+                <select class="form-select form-select-sm" name="binding" aria-label="Binding">
+                    <option value="">All bindings</option>
+                    {% for code, name in bindings %}
+                        <option value="{{ code }}" {% if binding == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-sm-5 col-md-6">
+                <select class="form-select form-select-sm" name="sort" aria-label="Sort volumes by">
+                    <option value="title" {% if sort == "title" %}selected{% endif %}>Title</option>
+                    <option value="author" {% if sort == "author" %}selected{% endif %}>Author</option>
+                    <option value="date_added" {% if sort == "date_added" %}selected{% endif %}>Date added</option>
+                    <option value="pub_year" {% if sort == "pub_year" %}selected{% endif %}>Publication year</option>
+                    <option value="publisher" {% if sort == "publisher" %}selected{% endif %}>Publisher</option>
+                    <option value="acq_date" {% if sort == "acq_date" %}selected{% endif %}>Acquisition date</option>
+                    <option value="status" {% if sort == "status" %}selected{% endif %}>Status</option>
+                    <option value="value" {% if sort == "value" %}selected{% endif %}>Estimated value</option>
+                    <option value="isbn" {% if sort == "isbn" %}selected{% endif %}>ISBN</option>
+                </select>
+            </div>
+            <div class="col-7 col-sm-4 col-md-3">
+                <select class="form-select form-select-sm" name="dir" aria-label="Sort direction">
+                    <option value="asc">Ascending</option>
+                    <option value="desc" {% if dir == "desc" %}selected{% endif %}>Descending</option>
+                </select>
+            </div>
+            <div class="col-5 col-sm-3">
+                <button class="btn btn-sm btn-primary w-100">Apply</button>
+            </div>
+        </form>
+    </header>
+    <div class="d-flex flex-wrap gap-3 align-items-center py-4">
+        <span class="me-auto">
+            {% if is_paginated %}{{ page_obj.start_index }}–{{ page_obj.end_index }} of {% endif %}
+            {% if show_all %}
+                {{ volumes|length|intcomma }} volume{{ volumes|length|pluralize }}
+            {% else %}
+                {{ paginator.count|intcomma }} volume{{ paginator.count|pluralize }}
+            {% endif %}
+        </span>
+        {% if query or binding or sort != "title" or dir != "asc" %}
+            <a href="{% url 'volume_list' %}?view={{ view }}">Reset</a>
+        {% endif %}
+        {% if show_all %}
+            <a href="{% querystring show_all=None page=None %}">Paginate</a>
+        {% elif is_paginated %}
+            <a href="{% querystring show_all=1 page=None %}">Show all</a>
+        {% endif %}
+        <nav class="btn-group" aria-label="Volume layout">
+            <a href="{% querystring view='grid' page=None %}" class="btn btn-sm btn-outline-dark {% if view == 'grid' %}active{% endif %}"
+               {% if view == 'grid' %}aria-current="true"{% endif %}><i class="bi bi-grid"></i> Grid</a>
+            <a href="{% querystring view='list' page=None %}" class="btn btn-sm btn-outline-dark {% if view == 'list' %}active{% endif %}"
+               {% if view == 'list' %}aria-current="true"{% endif %}><i class="bi bi-list-ul"></i> List</a>
+        </nav>
+    </div>
+    <ul class="results {{ view }}">
+        {% for volume in volumes %}
+            <li>
+                <a class="record-link" href="{{ volume.get_absolute_url }}">
+                    <div class="jacket">{% include "partials/_author_volume_cover.html" %}</div>
+                    <div>
+                        <h2>{{ volume.title }}</h2>
+                        {% firstof volume.primary_work.author volume.works.all.0.author as author %}
+                        {% if author %}<div class="byline">{{ author }}</div>{% endif %}
+                        {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
+                    </div>
+                    <div class="imprint">
+                        {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
+                        <div>
+                            {{ volume.get_binding_display|default:"" }}{% if volume.binding and volume.edition %} · {% endif %}{{ volume.edition|default:"" }}
+                        </div>
+                        {% if volume.cover_is_stock %}<small>Stock image</small>{% endif %}
+                        {% if sort == "isbn" %}<div>{{ volume.isbn13|default:volume.isbn10|default:"" }}</div>
+                        {% elif sort == "status" %}<div>{{ volume.get_status_display|default:"" }}</div>
+                        {% elif sort == "date_added" %}<div>Added {{ volume.date_added|date:"M j, Y"|default:"—" }}</div>
+                        {% elif sort == "acq_date" %}<div>Acquired {{ volume.acquisition_date|date:"M j, Y"|default:"—" }}</div>
+                        {% elif sort == "value" and user.is_authenticated and volume.estimated_value != None %}
+                            <div>Estimated value ${{ volume.estimated_value|intcomma }}</div>
+                        {% endif %}
+                    </div>
+                </a>
+            </li>
+        {% empty %}
+            <li class="py-4 text-center">No volumes found.</li>
+        {% endfor %}
+    </ul>
+    {% if is_paginated %}
+        <nav class="d-flex justify-content-center align-items-center gap-3 py-4" aria-label="Volume pages">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-sm btn-outline-dark" href="{% querystring page=page_obj.previous_page_number %}">← Previous</a>
+            {% endif %}
+            Page {{ page_obj.number }} of {{ paginator.num_pages }}
             {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Next</a>
+                <a class="btn btn-sm btn-outline-dark" href="{% querystring page=page_obj.next_page_number %}">Next →</a>
             {% endif %}
         </nav>
     {% endif %}
-
-
-
-{% endblock content %}
+</main>
+{% endblock %}

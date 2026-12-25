@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
@@ -10,8 +10,6 @@ from catalog.forms import VolumeForm
 from catalog.services.covers_google import cache_google_cover_for_volume
 from catalog.utils.normalization import normalize_sort_title
 
-from django.db.models import Prefetch, F
-from django.db import connection
 
 from catalog.models import (Volume, Work, VolumeImage,
                             VolumeBibliographyReference)
@@ -71,6 +69,25 @@ class VolumeListView(ListView):
             .prefetch_related("works", "works__author")
         )
 
+        self.query = self.request.GET.get("q", "").strip()
+        if self.query:
+            isbn = self.query.replace("-", "").replace(" ", "")
+            match = (
+                Q(title__icontains=self.query)
+                | Q(publisher__icontains=self.query)
+                | Q(primary_work__author__full_name__icontains=self.query)
+                | Q(works__author__full_name__icontains=self.query)
+            )
+            if isbn:
+                match |= Q(isbn10__icontains=isbn) | Q(isbn13__icontains=isbn)
+            qs = qs.filter(match).distinct()
+
+        self.binding = self.request.GET.get("binding", "")
+        if self.binding in dict(Volume.BINDING_CHOICES):
+            qs = qs.filter(binding=self.binding)
+        else:
+            self.binding = ""
+
         sort = self.request.GET.get("sort", self.DEFAULT_SORT)
         direction = self.request.GET.get("dir", self.DEFAULT_DIR)
 
@@ -82,39 +99,17 @@ class VolumeListView(ListView):
         self.sort = sort
         self.direction = direction
 
-        fields = self.SORTS[sort]
-
-        nulls_last_fields = {
-            "pub_year",
-            "acq_date",
-            "value",
-            "isbn",
-            "publisher",
-            "author",   # <-- optional: puts missing primary_work/author at the end
-        }
-        use_nulls_last = sort in nulls_last_fields
-
-        supports_nulls_ordering = getattr(
-            connection.features, "supports_nulls_ordering", False
-        )
-
-        order_by = []
-        for field in fields:
-            expr = F(field)
-            if use_nulls_last and supports_nulls_ordering:
-                expr = (
-                    expr.asc(nulls_last=True)
-                    if direction == "asc"
-                    else expr.desc(nulls_last=True)
-                )
-            else:
-                expr = expr.asc() if direction == "asc" else expr.desc()
-            order_by.append(expr)
-
-        return qs.order_by(*order_by)
+        return qs.order_by(*[
+            F(field).desc(nulls_last=True) if direction == "desc"
+            else F(field).asc(nulls_last=True)
+            for field in self.SORTS[sort]
+        ])
 
     def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
+        ctx = super().get_context_data(
+            query=self.query, binding=self.binding,
+            bindings=Volume.BINDING_CHOICES, **kwargs
+        )
         ctx["sort"] = getattr(self, "sort", self.DEFAULT_SORT)
         ctx["dir"] = getattr(self, "direction", self.DEFAULT_DIR)
         ctx["show_all"] = self.get_show_all()

@@ -1,0 +1,34 @@
+.volumes { --ink: #243753; --rule: #ded8cc; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; }
+.volumes header { background: #f1ebdf; border-top: 4px solid #af8549; }
+.volumes h1, .volumes h2 { font-family: Georgia, serif; color: inherit; }
+.volumes h1 { font-size: clamp(2.2rem, 4vw, 3.6rem); letter-spacing: -.035em; }
+.volumes .label { color: #795728; font-size: .76rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; }
+.volumes .btn-primary, .volumes .btn.active { background: var(--ink); border-color: var(--ink); color: white; }
+.volumes .btn-primary:hover { background: #355576; }
+.volumes a:not(.btn) { color: #236762; text-underline-offset: .2em; }
+.volumes .results { list-style: none; padding: 0; }
+.volumes .grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.volumes .grid li { background: white; border-radius: .5rem; border-top: 3px solid var(--ink); box-shadow: 0 3px 10px #2437530d; }
+.volumes .results .record-link { display: grid; align-items: center; gap: 1rem; color: inherit; text-decoration: none; }
+.volumes .grid .record-link { grid-template-columns: 1fr; text-align: center; padding: 1.2rem; }
+.volumes .record-link:hover h2, .volumes .record-link:focus-visible h2 { color: #236762; text-decoration: underline; }
+.volumes .jacket { display: flex; align-items: center; justify-content: center; height: 12rem; }
+.volumes .cover { max-height: 100%; max-width: 100%; box-shadow: 3px 5px 10px #19294033; border-radius: 2px 4px 4px 2px; }
+.volumes .cloth { display: grid; place-items: center; width: 8rem; height: 100%; padding: .8rem; text-align: center;
+    background: var(--ink); color: #f6dfaf; outline: 1px solid #be9a60; outline-offset: -7px; font: 1rem Georgia, serif; }
+.volumes li:nth-child(3n+2) .cloth { background: #345750; }
+.volumes li:nth-child(3n) .cloth { background: #713f39; }
+.volumes .cloth span { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.volumes h2 { font-size: 1.3rem; margin-bottom: .25rem; }
+.volumes .byline { color: #236762; }
+.volumes .imprint { font-size: .89rem; color: #566477; }
+.volumes .list li { border-top: 1px solid var(--rule); }
+.volumes .list .record-link { grid-template-columns: 4rem 1fr; padding: 1rem 0; gap: .25rem 1rem; }
+.volumes .list .jacket { grid-row: 1 / 3; height: 6rem; }
+.volumes .list .cloth { font-size: .75rem; padding: .45rem; outline-offset: -4px; }
+.volumes .list .cloth span { -webkit-line-clamp: 3; }
+@media (min-width: 768px) {
+    .volumes .list .record-link { grid-template-columns: 4rem 1fr 32%; }
+    .volumes .list .jacket { grid-row: auto; }
+    .volumes .list .imprint { text-align: right; }
+}

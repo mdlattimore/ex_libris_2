@@ -1,0 +1,29 @@
+.paths .directory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.paths .panel { background: #fff; padding: 1.5rem; border-radius: .5rem; border-top: 3px solid var(--ink); box-shadow: 0 3px 10px #24375310; }
+.paths .directory article { display: flex; flex-direction: column; }
+.paths .directory h2 a { color: var(--ink); text-decoration: none; }
+.paths .directory h2 a:hover { text-decoration: underline; }
+.paths .directory .path-progress { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.paths progress { display: block; width: 100%; height: .5rem; appearance: none; background: #eee9df; border: 0; border-radius: 1rem; overflow: hidden; }
+.paths progress::-webkit-progress-bar { background: #eee9df; }
+.paths progress::-webkit-progress-value { background: #346963; }
+.paths progress::-moz-progress-bar { background: #346963; }
+.paths .markdown-content { line-height: 1.75; overflow-x: auto; }
+.paths .markdown-content img { max-width: 100%; height: auto; }
+.paths .markdown-content :is(h1,h2,h3,h4) { font: 600 1.1rem/1.4 Georgia, serif; margin-block: 1rem .5rem; }
+.paths .markdown-content > :last-child { margin-bottom: 0; }
+.paths .steps > li { position: relative; padding: 0 0 2.2rem 3.4rem; scroll-margin-top: 6rem; }
+.paths .steps > li:not(:last-child)::before { content: ""; position: absolute; left: 1.2rem; top: 2.4rem; bottom: 0; border-left: 1px solid #cbbda4; }
+.paths .step { position: absolute; left: 0; top: 0; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid #cbbda4; background: #f1ebdf; font: 1.1rem Georgia, serif; }
+.paths .status { font-size: .82rem; font-weight: 600; color: #566477; }
+.paths .state-reading .status { color: #795728; }
+.paths .state-complete .status { color: #236762; }
+.paths .state-reading .step { background: var(--ink); color: white; }
+.paths .state-complete .step { background: #346963; color: white; }
+.paths .steps > li:target .step { outline: 3px solid #bc955d; outline-offset: 3px; }
+.paths .steps h3 { font: 1.45rem/1.25 Georgia, serif; margin: .25rem 0; }
+.paths .steps h3 a { color: var(--ink); }
+.paths .source { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; padding: .8rem; background: #f1ebdf; border-radius: .4rem; }
+.paths .source .cover { max-width: 4.2rem; }
+@media (max-width: 767px) { .paths .directory { grid-template-columns: 1fr; } }

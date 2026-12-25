@@ -1,50 +1,90 @@
 {% extends "_base.html" %}
-{% block content %}
-    <div class="container mt-4">
-        <h1 class="text-center mb-1">Works</h1>
-        <p class="text-center" style="font-size: 1em;">Creative texts (novels, poems, essays, or stories) independent of
-            any "
-            "particular edition or printing.</p>
-
-
-        <div class="mt-3 list-container">
-
-            {% include "partials/work_or_bookset_row.html" %}
-            <br>
-            {% if is_paginated %}
-                <nav>
-                    {% if page_obj.has_previous %}
-                        <a href="?page={{ page_obj.previous_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Prev</a>
-                    {% endif %}
-
-                    &emsp;Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}&emsp;
-
-                    {% if page_obj.has_next %}
-                        <a href="?page={{ page_obj.next_page_number }}&view={{ view }}&sort={{ sort }}&dir={{ dir }}">Next</a>
-                    {% endif %}
-                </nav>
-            {% endif %}
-
-
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener("click", function (e) {
-            const item = e.target.closest(".outer-link");
-            if (!item) return;
-
-            // If the click hit a real link inside, let it behave normally
-            if (e.target.closest("a")) return;
-
-            // Otherwise navigate to the row's URL
-            window.location = item.dataset.url;
-        });
-    </script>
-
+{% load static humanize %}
+{% block title %}Works · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
 {% endblock %}
-
-
-
-
-
+{% block content %}
+<main class="works my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <div class="d-flex flex-wrap align-items-baseline gap-1 column-gap-3">
+            <h1>Works</h1>
+            <p class="small text-secondary mb-0">Browse individual texts and the volumes that contain them.</p>
+        </div>
+        <form class="row g-2 mt-1" method="get" role="search">
+            <div class="col-12 col-lg">
+                <input type="search" class="form-control form-control-sm" name="q" value="{{ query }}"
+                       placeholder="Title or author" aria-label="Search by title or author">
+            </div>
+            <div class="col-12 col-sm-5 col-lg-3">
+                <select class="form-select form-select-sm" name="kind" aria-label="Work type">
+                    <option value="">All work types</option>
+                    {% for key, label in work_types %}
+                        <option value="{{ key }}" {% if key == kind %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col col-lg-3">
+                <select class="form-select form-select-sm" name="sort" aria-label="Sort works">
+                    <option value="title">Title A–Z</option>
+                    <option value="author" {% if sort == 'author' %}selected{% endif %}>Author A–Z</option>
+                    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+                    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option>
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-sm btn-primary px-4">Search</button></div>
+        </form>
+    </header>
+    <div class="d-flex flex-wrap gap-3 align-items-center py-4">
+        <span class="me-auto">
+            {% if is_paginated %}{{ page_obj.start_index }}–{{ page_obj.end_index }} of {% endif %}
+            {{ paginator.count|intcomma }} work{{ paginator.count|pluralize }}
+        </span>
+        {% if query or kind or sort != "title" %}<a href="{% url 'work_list' %}">Reset</a>{% endif %}
+        {% if user.is_staff %}<a href="{% url 'work_create' %}" class="btn btn-sm btn-outline-dark">+ Add work</a>{% endif %}
+    </div>
+    {% for work in items %}
+        {% with volumes=work.volumes.all %}
+            <article class="entry">
+                <div class="row align-items-center gy-2">
+                    <div class="col-md-6">
+                        <div class="label">
+                            {{ work.get_work_type_display|default:"Work" }}
+                            {% if work.first_published %} · {{ work.first_published }}{% endif %}
+                        </div>
+                        <h2><a class="title" href="{{ work.get_absolute_url }}">{{ work.title }}</a></h2>
+                        <a href="{{ work.author.get_absolute_url }}">{{ work.author }}</a>
+                        <small class="text-secondary"> · {{ volumes|length }} volume{{ volumes|length|pluralize }}</small>
+                    </div>
+                    {% if volumes %}
+                        <div class="col-md-6">
+                            <div class="strip">
+                                {% for volume in volumes %}
+                                    <a href="{{ volume.get_absolute_url }}" title="{{ volume.title }}" aria-label="{{ volume.title }}">
+                                        {% include "partials/_author_volume_cover.html" %}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </article>
+        {% endwith %}
+    {% empty %}
+        <p class="entry text-center">No works found.</p>
+    {% endfor %}
+    {% if is_paginated %}
+        <nav class="d-flex justify-content-center align-items-center gap-3 py-4" aria-label="Work pages">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-sm btn-outline-dark" href="{% querystring page=page_obj.previous_page_number %}">← Previous</a>
+            {% endif %}
+            Page {{ page_obj.number }} of {{ paginator.num_pages }}
+            {% if page_obj.has_next %}
+                <a class="btn btn-sm btn-outline-dark" href="{% querystring page=page_obj.next_page_number %}">Next →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% with count=bookset.volumes.all|length %}
+    {% if bookset.total_volumes %}
+        {{ count }} of {{ bookset.total_volumes }} volume{{ bookset.total_volumes|pluralize }} cataloged
+    {% else %}
+        {{ count }} volume{{ count|pluralize }}
+    {% endif %}
+{% endwith %}

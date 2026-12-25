@@ -1,542 +1,247 @@
 {% extends "_base.html" %}
-{% load thumbnail %}
-{% load md_tags %}
 {% load humanize %}
+{% block title %}{{ volume.title }} · Ex Libris{% endblock %}
+{% block css %}
+{{ block.super }}
+<style>
+    .record { --ink: #243753; --rule: #dedfdc; color: var(--ink); overflow-wrap: anywhere; font-weight: 400; }
+    .record a:not(.btn) { color: #236762; text-underline-offset: .2em; }
+    .record h1, .record h2 { font-family: Georgia, serif; color: inherit; }
+    .record h1 { font-size: clamp(1.9rem, 3.6vw, 3.2rem); letter-spacing: -.035em; line-height: 1.08; }
+    .record h2 { font-size: 1.55rem; margin-bottom: 1rem; }
+    .record header { background: #f1ebdf; border-top: 4px solid #af8549; }
+    .record header { padding-block: 1.2rem; }
+    .record header p { margin-bottom: .5rem; }
+    @media (min-width: 992px) { .record header { padding-block: 2rem; } }
+    .record .jacket { max-height: 16rem; max-width: 100%; box-shadow: 0 10px 18px #19294033; }
+    .record .bookplate { background: var(--ink); color: #f6dfaf; width: 8.5rem; aspect-ratio: 2/3;
+        outline: 1px solid #c7a670; outline-offset: -10px; display: grid; place-items: center; }
+    .record .eyebrow { font-size: .76rem; letter-spacing: .14em; font-weight: 700; color: #795728; }
+    .record .btn-primary { background: var(--ink); border-color: var(--ink); }
+    .record .btn-primary:hover { background: #355576; }
+    .record aside section { background: white; padding-inline: 1.3rem; }
+    .record section { scroll-margin-top: 6rem; padding-block: 1.6rem; border-top: 1px solid var(--rule); }
+    .record dl { margin: 0; }
+    .record dl > div { display: grid; grid-template-columns: 36% 1fr; gap: .6rem; padding-block: .5rem; }
+    .record dl > div + div { border-top: 1px solid var(--rule); }
+    .record dt { font-weight: 500; color: #566477; }
+    .record dd { margin: 0; font-weight: 600; }
+    .record .prose { line-height: 1.75; max-width: 72ch; }
+    .record .prose img { max-width: 100%; height: auto; }
+    .record .photos { display: grid; grid-template-columns: repeat(auto-fill,minmax(7rem,1fr)); gap: .75rem; }
+    .record .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .4rem; }
+    .record .photos button:hover { outline: 2px solid #af8549; outline-offset: 3px; }
+</style>
+{% endblock %}
 {% block content %}
-    <br>
-    {% include "partials/_volume_top_card.html" with volume=volume %}
-    <div class="row">
-        <div class="col-md-12">
-            <div class="accordion" id="detailAccordion">
-                {% if volume.description %}
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#collapseFive"
-                                    aria-expanded="false" aria-controls="collapseFive">
-                                Description
-                            </button>
-                        </h2>
-                        <div id="collapseFive" class="accordion-collapse collapse show"
-                             data-bs-parent="#detailAccordian">
-                            <div class="accordion-body">
-
-                                <div class="card">
-                                    <div class="card-header fw-semibold text-center">Description</div>
-                                    <div class="card-body">
-                                        <div class="row">
-                                            <div class="col-sm-12">{{ volume.description }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
+<article class="record my-4">
+    {% with cover=volume.cover_src|default:volume.cover_url author=volume.display_author %}
+    <header class="rounded-3 px-4 px-lg-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-md-4 col-lg-3 text-center">
+                {% if cover %}
+                    <a href="{{ cover }}" {% if ordered_images and not volume.cover_is_stock %}data-bs-toggle="modal" data-bs-target="#volumeImagesModal" data-slide-index="0"{% endif %}>
+                        <img class="jacket" src="{{ cover }}" alt="Cover of {{ volume.title }}">
+                    </a>
+                    {% if volume.cover_is_stock %}<small class="d-block mt-2">Stock image</small>{% endif %}
+                {% else %}
+                    <div class="bookplate mx-auto shadow-sm"><i class="bi bi-book fs-1" aria-label="No cover"></i></div>
+                {% endif %}
+            </div>
+            <div class="col-md-8 col-lg-9">
+                <div class="eyebrow text-uppercase mb-2">Ex Libris &nbsp; / &nbsp; Volume {{ volume.pk }}</div>
+                <h1>{{ volume.title }}</h1>
+                <p class="fs-5">
+                    {% if author %}
+                        <a href="{{ author.get_absolute_url }}">{{ author }}</a>
+                    {% else %}Anonymous{% endif %}
+                </p>
+                <p>
+                    {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
+                    {% if volume.edition %}<span class="badge text-bg-light">{{ volume.edition }}</span>{% endif %}
+                </p>
+                {% if volume.book_set %}
+                    <p><a href="{{ volume.book_set.get_absolute_url }}">{{ volume.book_set }}</a>
+                        {% if volume.volume_number %} · Vol. {{ volume.volume_number }}{% endif %}</p>
+                {% endif %}
+                {% if volume.disposition %}
+                    <strong class="text-danger">No longer in collection</strong>
+                {% endif %}
+                {% if volume.ex_library %}<span class="badge text-bg-warning">Ex-library</span>{% endif %}
+                {% for shelf in volume.bookshelves.all %}
+                    <a class="d-inline-block me-3" href="{{ shelf.get_absolute_url }}"><i class="bi bi-bookshelf"></i> {{ shelf.name }}</a>
+                {% endfor %}
+                {% if user.is_authenticated %}
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a class="btn btn-primary" href="{% url 'volume_update' volume.pk %}">Edit volume</a>
+                        <a class="btn btn-outline-dark" href="{% url 'volume_images_manage' volume.pk %}">Manage photos</a>
+                        <a class="btn btn-link" href="{% url 'isbn_lookup' %}">+ Quick add</a>
                     </div>
                 {% endif %}
-
-                {% if volume.images.all %}
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#collapseImage"
-                                    aria-expanded="false" aria-controls="collapseImage">
-                                Images ({{ ordered_images|length }} photo{{ ordered_images|length|pluralize }})
+            </div>
+        </div>
+    </header>
+    {% endwith %}
+    <div class="row gx-lg-5">
+        <div class="col-lg-7">
+            {% if volume.description %}
+                <section>
+                    <h2>Description</h2>
+                    <div class="prose">{{ volume.description|linebreaksbr }}</div>
+                </section>
+            {% endif %}
+            {% if ordered_images %}
+                <section>
+                    <h2>Photographs <small class="text-secondary">({{ ordered_images|length }})</small></h2>
+                    <div class="photos">
+                        {% for img in ordered_images %}
+                            <button class="border-0 p-0 rounded" type="button" data-bs-toggle="modal"
+                                    data-bs-target="#volumeImagesModal" data-slide-index="{{ forloop.counter0 }}">
+                                <img loading="lazy" src="{{ img.image_thumb.url }}" alt="{{ img.caption|default:'View photograph' }} ({{ forloop.counter }})">
                             </button>
-                        </h2>
-                        <div id="collapseImage" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-
-                                {# Thumbnails grid #}
-                                {% if volume.images.all %}
-                                    <div class="row g-2">
-                                        {% for img in ordered_images %}
-                                            <div class="col-6 col-md-3">
-                                                <img
-                                                        src="{{ img.image_thumb.url }}"
-                                                        class="img-fluid rounded shadow-sm volume-thumb"
-                                                        style="cursor:pointer"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#volumeImagesModal"
-                                                        data-slide-index="{{ forloop.counter0 }}"
-                                                        alt="{{ img.caption|default:'Image' }}"
-                                                >
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-
-
-
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            <section>
+                <h2>Works in this volume</h2>
+                {% for work in volume.works.all %}
+                    <a class="d-block py-2" href="{% url 'work_detail' work.pk %}">{{ work }}</a>
+                {% empty %}
+                    <p class="text-secondary">No works linked yet.</p>
+                {% endfor %}
+                {% for genre in genres %}
+                    <span class="badge rounded-pill text-bg-light border mt-2">{{ genre }}</span>
+                {% endfor %}
+            </section>
+            {% if volume.edition_notes %}
+                <section>
+                    <h2>Edition notes</h2>
+                    <div class="prose">{{ volume.edition_notes_html|safe }}</div>
+                </section>
+            {% endif %}
+            {% if volume.notes %}
+                <section>
+                    <h2>Copy notes</h2>
+                    <div class="prose">{{ volume.notes_html|safe }}</div>
+                </section>
+            {% endif %}
+            {% with refs=volume.bibliography_refs.all %}
+                {% if refs %}
+                    <section>
+                        <h2>Bibliography</h2>
+                        {% for ref in refs %}
+                            <p>
+                                {% if ref.reference_detail|slice:":4"|lower == "http" %}
+                                    <a href="{{ ref.reference_detail }}" target="_blank" rel="noopener">{{ ref.bibliography.code }} ↗</a>
+                                {% else %}
+                                    <strong>{{ ref.bibliography.code }}</strong> {{ ref.reference_detail }}
                                 {% endif %}
-                            </div>
-                        </div>
-                    </div>
+                            </p>
+                        {% endfor %}
+                    </section>
                 {% endif %}
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
-                            Bibliographic Information
-                        </button>
-                    </h2>
-                    <div id="collapseOne" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
-                        <div class="accordion-body">
-                            <div class="card">
-                                <div class="card-header fw-semibold text-center">Bibliographic Info</div>
-                                <div class="card-body">
-                                    {% if volume.disposition %}
-                                        <div class="row">
-                                    <span class="text-center"
-                                          style="color:red">THIS VOLUME NO LONGER IN COLLECTION</span>
-                                        </div>
-                                    {% endif %}
-                                    {% if volume.bookshelves.exists %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Bookshelf:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                {#                                {% for coll in volume.collection.all %}#}
-                                                {#                                    <a href="{{ coll.get_absolute_url }}">{{ coll.name }}</a>#}
-                                                {#                                    {% if not forloop.last %}, {% endif %}#}
-                                                {#                                {% endfor %}#}
-                                                {% for coll in volume.bookshelves.all %}
-                                                    <a href="{{ coll.get_absolute_url }}">{{ coll.name }}</a>
-                                                    {% if not forloop.last %},
-                                                    {% endif %}
-                                                {% empty %}
-                                                {% endfor %}
-
-                                            </div>
-                                        </div>
-                                    {% endif %}
-
-
-                                    {% if volume.primary_work %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Author:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                <a href="{{ volume.primary_work.author.get_absolute_url }}">
-                                                    {{ volume.primary_work.author }}
-                                                </a>
-                                            </div>
-                                        </div>
-                                    {% else %}
-                                        {% with w=volume.works.all|first %}
-                                            {% if w %}
-                                                <div class="row">
-                                                    <div class="col-sm-4">Author:</div>
-                                                    <div class="col-sm-8 fw-bolder">
-                                                        <a href="{{ w.author.get_absolute_url }}">
-                                                            {{ w.author }}
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            {% endif %}
-                                        {% endwith %}
-                                    {% endif %}
-
-
-                                    {% if volume.illustrator %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Illustrator:</div>
-                                            <div class="col-sm-8 fw-bolder">{{ volume.illustrator }}</div>
-                                        </div>
-                                    {% endif %}
-                                    <div class="row">
-                                        <div class="col-sm-4">Published:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.publication_year }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Publisher:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.publisher }}</div>
-                                    </div>
-                                    {% if volume.book_set %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Book Set:</div>
-                                            <div class="col-sm-8 fw-bolder"><a
-                                                    href="{{ volume.book_set.get_absolute_url }}">{{ volume.book_set }}</a>
-                                            </div>
-                                        </div>
-                                        {% if volume.volume_number %}
-                                            <div class="row">
-                                                <div class="col-sm-4">Volume:</div>
-                                                <div class="col-sm-8 fw-bolder">{{ volume.volume_number|default:"" }}</div>
-                                            </div>
-                                        {% endif %}
-                                    {% endif %}
-                                    {% if volume.edition %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Edition:</div>
-                                            <div class="col-sm-8 fw-bolder">{{ volume.edition }}</div>
-                                        </div>
-                                    {% endif %}
-                                    <div class="row">
-                                        <div class="col-sm-4">ISBN10:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.isbn10 }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">ISBN13:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.isbn13 }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Volume Type:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.get_volume_content_type_display }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Edition Type:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.get_volume_edition_type_display }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Genre(s):</div>
-                                        <div class="col-sm-8 fw-bolder">
-                                            {% if genres %}
-                                                {% for genre in genres %}
-                                                    {{ genre }}{% if not forloop.last %}<br>{% endif %}
-                                                {% endfor %}
-                                            {% else %}
-                                                <span class="text-muted">No associated genres</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-
-                                    <hr class="my-2">
-                                    <div class="row">
-                                        <div class="col-sm-4">Works:</div>
-                                        <div class="col-sm-8 fw-bolder">
-                                            {% for work in volume.works.all %}
-                                                <a href="{% url 'work_detail' work.pk %}">{{ work }}</a>
-                                                {% if not forloop.last %}<br>
-                                                {% endif %}
-                                            {% empty %}
-                                                <span class="text-muted">No associated works</span>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                    {% with refs=volume.bibliography_refs.all %}
-                                        {% if refs %}
-                                            <div class="row">
-                                                <div class="col-sm-4">Bibliography:</div>
-                                                <div class="col-sm-8 fw-bolder">
-                                                    {% for ref in refs %}
-                                                        {{ ref.bibliography.code }}:
-                                                        {% if ref.reference_detail|slice:"0:4:1"|lower == "http" %}
-                                                            <a href="{{ ref.reference_detail }}" target="_blank">{{ ref.bibliography.code }}</a>
-                                                        {% else %}
-                                                            {{ ref.reference_detail }}
-                                                        {% endif %}
-                                                        {% if not forloop.last %}<br>
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                </div>
-                                            </div>
-                                        {% endif %}
-                                    {% endwith %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                            Volume Description and Condition
-                        </button>
-                    </h2>
-                    <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
-                        <div class="accordion-body">
-                            <div class="card">
-                                <div class="card-header fw-semibold text-center">Volume Description and Condition</div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-sm-4">Binding:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.get_binding_display }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Condition:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.get_condition_display }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Dust Jacket:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.dust_jacket|yesno:"Yes,No" }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">DJ Condition:</div>
-                                        <div class="col-sm-8 fw-bolder">
-                                            {% if volume.get_dust_jacket_condition_display %}
-                                                {{ volume.get_dust_jacket_condition_display }}
-                                            {% else %}
-                                                <span class="text-muted fst-italic">—</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                    {% if volume.notes %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Notes:</div>
-                                            <div class="col-sm-8 fw-bolder">{{ volume.notes_html|safe }}</div>
-                                        </div>
-                                    {% endif %}
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#collapseThree"
-                                aria-expanded="false" aria-controls="collapseThree">
-                            Collection Data
-                        </button>
-                    </h2>
-                    <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
-                        <div class="accordion-body">
-
-                            <div class="card">
-                                <div class="card-header fw-semibold text-center">Collection Data</div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-sm-4">Acquisition Date:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.acquisition_date }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Acquisition year:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.acquisition_year }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Source:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.source }}</div>
-                                    </div>
-                                    {% if user.is_authenticated %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Price:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                {% if volume.price %}
-                                                    ${{ volume.price|intcomma }}
-                                                {% else %}
-                                                    <span class="text-muted fst-italic">—</span>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Acquisition Cost:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                {% if volume.acquisition_cost %}
-                                                    ${{ volume.acquisition_cost|intcomma }}
-                                                {% else %}
-                                                    <span class="text-muted fst-italic">—</span>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Total Cost:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                {% if volume.total_cost %}
-                                                    ${{ volume.total_cost|intcomma }}
-                                                {% else %}
-                                                    <span class="text-muted fst-italic">—</span>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Estimated Value:</div>
-                                            <div class="col-sm-8 fw-bolder">
-                                                {% if volume.estimated_value %}
-                                                    ${{ volume.estimated_value|intcomma }}
-                                                {% else %}
-                                                    <span class="text-muted fst-italic">—</span>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                    {% endif %}
-                                    {% if volume.edition_notes %}
-                                        <div class="row">
-                                            <div class="col-sm-4">Edition Notes:</div>
-                                            <div class="col-sm-8 fw-bolder">{{ volume.edition_notes_html|safe }}</div>
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {# Thumbnails grid #}
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#collapseFour"
-                                aria-expanded="false" aria-controls="collapseFour">
-                            Disposition
-                        </button>
-                    </h2>
-                    <div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
-                        <div class="accordion-body">
-
-                            <div class="card">
-                                <div class="card-header fw-semibold text-center">Disposition</div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-sm-4">Disposition:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.disposition }}</div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-sm-4">Disposition date:</div>
-                                        <div class="col-sm-8 fw-bolder">{{ volume.disposition_date }}</div>
-                                    </div>
-                                    {% if user.is_authenticated %}
-
-                                        <div class="row">
-                                            <div class="col-sm-4">Recipient:</div>
-                                            <div class="col-sm-8 fw-bolder">{{ volume.recipient }}</div>
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Sales Price:</div>
-                                            {% if volume.sales_price %}
-                                                <div class="col-sm-8 fw-bolder">${{ volume.sales_price }}</div>
-                                            {% else %}
-                                                <div class="col-sm-8 fw-bolder"><span
-                                                        class="text-muted fst-italic">—</span>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Shipping Charged:</div>
-                                            {% if volume.shipping_charged %}
-                                                <div class="col-sm-8 fw-bolder">${{ volume.shipping_charged }}</div>
-                                            {% else %}
-                                                <div class="col-sm-8 fw-bolder"><span
-                                                        class="text-muted fst-italic">—</span>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Shipping Cost:</div>
-                                            {% if volume.shipping_cost %}
-                                                <div class="col-sm-8 fw-bolder">${{ volume.shipping_cost }}</div>
-                                            {% else %}
-                                                <div class="col-sm-8 fw-bolder"><span
-                                                        class="text-muted fst-italic">—</span>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-sm-4">Total Sold Price:</div>
-                                            {% if volume.total_sold_price %}
-                                                <div class="col-sm-8 fw-bolder">${{ volume.total_sold_price }}</div>
-                                            {% else %}
-                                                <div class="col-sm-8 fw-bolder"><span
-                                                        class="text-muted fst-italic">—</span>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="row">
-
-                                            <div class="col-sm-4">Profit/Loss:</div>
-                                            {% if volume.total_profit %}
-                                                <div class="col-sm-8 fw-bolder">${{ volume.total_profit }}</div>
-                                            {% else %}
-                                                <div class="col-sm-8 fw-bolder"><span
-                                                        class="text-muted fst-italic">—</span>
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <br>
-
-
-            </div>
+            {% endwith %}
         </div>
+        <aside class="col-lg-5">
+            <section>
+                <h2>Physical details</h2>
+                <dl>
+                    <div><dt>Binding</dt><dd>{{ volume.get_binding_display|default:"—" }}</dd></div>
+                    <div><dt>Condition</dt><dd>{{ volume.get_condition_display|default:"—" }}</dd></div>
+                    <div><dt>Dust jacket</dt><dd>{{ volume.dust_jacket|yesno:"Yes,No,Unknown" }}</dd></div>
+                    {% if volume.dust_jacket %}
+                        <div><dt>Jacket condition</dt><dd>{{ volume.get_dust_jacket_condition_display|default:"—" }}</dd></div>
+                    {% endif %}
+                </dl>
+            </section>
+            <section>
+                <h2>Publication details</h2>
+                <dl>
+                    {% if volume.illustrator %}
+                        <div><dt>Illustrator</dt><dd>{{ volume.illustrator|default:"—" }}</dd></div>
+                    {% endif %}
+                    <div><dt>Volume type</dt><dd>{{ volume.get_volume_content_type_display|default:"—" }}</dd></div>
+                    <div><dt>Edition type</dt><dd>{{ volume.get_volume_edition_type_display|default:"—" }}</dd></div>
+                    <div><dt>ISBN-10</dt><dd>{{ volume.isbn10|default:"—" }}</dd></div>
+                    <div><dt>ISBN-13</dt><dd>{{ volume.isbn13|default:"—" }}</dd></div>
+                </dl>
+            </section>
+            <section>
+                <h2>Acquisition</h2>
+                <dl>
+                    <div><dt>Date</dt><dd>{{ volume.acquisition_date|default:"—" }}</dd></div>
+                    <div><dt>Year</dt><dd>{{ volume.acquisition_year|default:"—" }}</dd></div>
+                    <div><dt>Source</dt><dd>{{ volume.source|default:"—" }}</dd></div>
+                    {% if user.is_authenticated %}
+                        <div><dt>Price</dt><dd>{% if volume.price != None %}${{ volume.price|intcomma }}{% else %}—{% endif %}</dd></div>
+                        <div><dt>Acquisition cost</dt><dd>{% if volume.acquisition_cost != None %}${{ volume.acquisition_cost|intcomma }}{% else %}—{% endif %}</dd></div>
+                        <div><dt>Total cost</dt><dd>{% if volume.total_cost != None %}${{ volume.total_cost|intcomma }}{% else %}—{% endif %}</dd></div>
+                        <div><dt>Estimated value</dt><dd>{% if volume.estimated_value != None %}${{ volume.estimated_value|intcomma }}{% else %}—{% endif %}</dd></div>
+                    {% endif %}
+                </dl>
+            </section>
+            {% if user.is_authenticated %}
+                {% firstof volume.recipient volume.sales_price volume.shipping_cost volume.shipping_charged as sale_details %}
+            {% endif %}
+            {% if volume.disposition or volume.disposition_date or sale_details %}
+                <section>
+                    <h2>Disposition</h2>
+                    <dl>
+                        <div><dt>Disposition</dt><dd>{{ volume.get_disposition_display|default:volume.disposition|default:"—" }}</dd></div>
+                        <div><dt>Date</dt><dd>{{ volume.disposition_date|default:"—" }}</dd></div>
+                        {% if user.is_authenticated %}
+                            <div><dt>Recipient</dt><dd>{{ volume.recipient|default:"—" }}</dd></div>
+                            <div><dt>Sale price</dt><dd>{% if volume.sales_price != None %}${{ volume.sales_price|intcomma }}{% else %}—{% endif %}</dd></div>
+                            <div><dt>Shipping charged</dt><dd>{% if volume.shipping_charged != None %}${{ volume.shipping_charged|intcomma }}{% else %}—{% endif %}</dd></div>
+                            <div><dt>Shipping cost</dt><dd>{% if volume.shipping_cost != None %}${{ volume.shipping_cost|intcomma }}{% else %}—{% endif %}</dd></div>
+                            <div><dt>Total sold</dt><dd>{% if volume.total_sold_price != None %}${{ volume.total_sold_price|intcomma }}{% else %}—{% endif %}</dd></div>
+                            <div><dt>Profit / loss</dt><dd>{% if volume.total_profit != None %}${{ volume.total_profit|intcomma }}{% else %}—{% endif %}</dd></div>
+                        {% endif %}
+                    </dl>
+                </section>
+            {% endif %}
+        </aside>
     </div>
-
-    {# Modal carousel #}
-    <div class="modal fade" id="volumeImagesModal" tabindex="-1" aria-hidden="true">
+</article>
+{% if ordered_images %}
+    <div class="modal fade" id="volumeImagesModal" tabindex="-1" aria-label="Volume photographs" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
-            <div class="modal-content modal-carousel-content">
-                <div class="modal-body p-0">
-                    <div id="volumeCarousel" class="carousel slide" data-bs-ride="false">
-                        <div class="carousel-inner">
-                            {% for img in ordered_images %}
-                                <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                                    <div class="carousel-center">
-                                        <img
-                                                src="{{ img.image_detail.url }}"
-                                                alt="{{ img.caption|default:'Image' }}"
-                                                class="d-block"
-                                                style="max-height: 100%; max-width: 100%; width: auto; height: auto;">
-                                    </div>
-
-                                    {% if img.caption %}
-                                        <div class="carousel-caption d-none d-md-block text-dark text-bold
-                                                    bg-light bg-opacity-75 rounded px-2 w-50 mx-auto">
-                                            <p class="mb-0"
-                                               style="font-size:1.25em;">{{ img.caption }}</p>
-                                        </div>
-                                    {% endif %}
-                                </div>
-
-                            {% endfor %}
-                        </div>
-
-                        <button class="carousel-control-prev" type="button"
-                                data-bs-target="#volumeCarousel"
-                                data-bs-slide="prev">
-                                                        <span class="carousel-control-prev-icon"
-                                                              aria-hidden="true"></span>
-                            <span class="visually-hidden">Previous</span>
-                        </button>
-
-                        <button class="carousel-control-next" type="button"
-                                data-bs-target="#volumeCarousel"
-                                data-bs-slide="next">
-                                                        <span class="carousel-control-next-icon"
-                                                              aria-hidden="true"></span>
-                            <span class="visually-hidden">Next</span>
-                        </button>
+            <div class="modal-content bg-dark text-white">
+                <div class="d-flex align-items-center p-3">
+                    <span class="text-truncate">{{ volume.title }}</span>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div id="volumeCarousel" class="carousel" data-bs-interval="false">
+                    <div class="carousel-inner">
+                        {% for img in ordered_images %}
+                            <div class="carousel-item text-center {% if forloop.first %}active{% endif %}">
+                                <img src="{{ img.image_detail.url }}" class="img-fluid" style="max-height: 70vh"
+                                     alt="{{ img.caption|default:'Volume photograph' }}">
+                                <p class="mx-auto my-3 w-75 text-break" aria-live="polite">
+                                    {{ forloop.counter }} / {{ ordered_images|length }}
+                                    {% if img.caption %} · {{ img.caption }}{% endif %}
+                                </p>
+                            </div>
+                        {% endfor %}
                     </div>
+                    {% if ordered_images|length > 1 %}
+                        <button class="carousel-control-prev" type="button" data-bs-target="#volumeCarousel" data-bs-slide="prev" aria-label="Previous photograph">
+                            <span class="carousel-control-prev-icon bg-dark rounded-circle" aria-hidden="true"></span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#volumeCarousel" data-bs-slide="next" aria-label="Next photograph">
+                            <span class="carousel-control-next-icon bg-dark rounded-circle" aria-hidden="true"></span>
+                        </button>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
-
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-
-            function goToSlideFromEl(el) {
-                const index = parseInt(el.getAttribute("data-slide-index") || "0", 10);
-                const carouselEl = document.querySelector("#volumeCarousel");
-                if (!carouselEl) return;
-
-                const carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl);
-                carousel.to(index);
-            }
-
-            // Thumbnails
-            document.querySelectorAll(".volume-thumb").forEach((el) => {
-                el.addEventListener("click", () => goToSlideFromEl(el));
-            });
-
-            // Top-card cover
-            const topCover = document.querySelector("#topCardCoverTrigger");
-            if (topCover) {
-                topCover.addEventListener("click", (e) => {
-                    e.preventDefault();
-                    goToSlideFromEl(topCover);
-                });
-            }
-
+        document.getElementById("volumeImagesModal").addEventListener("show.bs.modal", event => {
+            const carousel = bootstrap.Carousel.getOrCreateInstance(document.getElementById("volumeCarousel"));
+            carousel.to(Number(event.relatedTarget?.dataset.slideIndex || 0));
         });
     </script>
-{% endblock content %}
+{% endif %}
+{% endblock %}

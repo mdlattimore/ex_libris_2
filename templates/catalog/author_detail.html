@@ -1,100 +1,71 @@
 {% extends "_base.html" %}
-
-
-
+{% load static %}
+{% block title %}{{ author.full_name }} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/authors.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
 {% block content %}
-    <br>
-    <div class="row">
-        <div class="col-md-4">
-
-            <div class="accordion" id="authorAccordion">
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header" id="headingWorks">
-                        <button class="accordion-button collapsed" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#collapseWorks"
-                                aria-expanded="false" aria-controls="collapseWorks">
-                            Works <span class="ms-2 text-muted">({{ works|length }})</span>
-                        </button>
-                    </h2>
-                    <div id="collapseWorks" class="accordion-collapse collapse"
-                         aria-labelledby="headingWorks" data-bs-parent="#authorAccordion">
-                        <div class="accordion-body">
-                            <ul class="list-unstyled mb-0">
-                                {% for w in works %}
-                                    <li style="margin-bottom: 10px;">
-                                        <a href="{% url 'work_detail' w.pk %}">{{ w }} {% if w.first_published %}({{ w.first_published }}){% endif %}</a>
-                                    </li>
-                                {% empty %}
-                                    <li class="text-muted">No works.</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header" id="headingVolumes">
-                        <button class="accordion-button collapsed" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#collapseVolumes"
-                                aria-expanded="false" aria-controls="collapseVolumes">
-                            Volumes <span class="ms-2 text-muted">({{ volumes|length }})</span>
-                        </button>
-                    </h2>
-                    <div id="collapseVolumes" class="accordion-collapse collapse"
-                         aria-labelledby="headingVolumes" data-bs-parent="#authorAccordion">
-                        <div class="accordion-body">
-                            <ul class="list-unstyled mb-0">
-                                {% for v in volumes %}
-                                    <li style="margin-bottom: 10px;">
-                                        <a href="{% url 'volume_detail' v.pk %}"><em>{{ v.title }}</em></a> ({{ v.edition }})
-                                    </li>
-                                {% empty %}
-                                    <li class="text-muted">No volumes linked.</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
-        <div class="col-md-8">
-            <div class="row">
-                <div class="col-md-8">
-                    <h1 class="text-start">{{ author.full_name }}</h1>
-                    <h1 class="display-8 text-start mb-0">({{ author.dob.year }} - {{ author.dod.year }})</h1>
-                    <h1 class="display-8 text-start">{{ author.nationality|default:"" }}</h1>
-                </div>
-                <div class="col-md-4">
-                    {% if author.author_image_url %}
-                        <img src="{{ author.author_image_url }}" alt="{{ author.full_name }}" class="float-end mb-3"
-                             style="max-height:150px; width:auto;">
-                    {% else %}
-                        <div style="height: 150px;" class="mb-3"></div>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div style="text-align: justify;">
-                {{ author.bio_html|safe }}
+<main class="authors my-4 pb-4">
+    <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+        <nav class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mb-2" aria-label="Author profile">
+            <a class="label me-auto" href="{% url 'author_list' %}">← All authors</a>
+            <a class="small" href="#works">{{ works|length }} work{{ works|length|pluralize }}</a>
+            <a class="small" href="#volumes">{{ volumes|length }} volume{{ volumes|length|pluralize }}</a>
+            {% if user.is_authenticated %}
+                <a class="btn btn-sm btn-outline-dark" href="{% url 'author_update' author.pk %}">Edit author</a>
+            {% endif %}
+        </nav>
+        <div class="d-flex align-items-center gap-3">
+            {% include "partials/_author_portrait.html" %}
+            <div>
+                <h1 class="mb-1">{{ author.full_name }}</h1>
+                {% include "partials/_author_metadata.html" %}
             </div>
         </div>
+    </header>
+    <div class="row g-4 gx-lg-5 mt-1">
+        {% if author.bio %}
+            <section class="col-lg-7">
+                <h2>Biography</h2>
+                <div class="bio">{{ author.bio_html|safe }}</div>
+            </section>
+        {% endif %}
+        <section id="works" class="{% if author.bio %}col-lg-5{% else %}col-12{% endif %}">
+            <div class="chronology p-4 rounded-3">
+                <h2>Works</h2>
+                <ul class="list-unstyled mb-0">
+                    {% for work in works %}
+                        <li>
+                            <span class="metadata">{{ work.first_published|default:"—" }}</span>
+                            <a href="{% if work.slug %}{% url 'work_detail' work.slug %}{% else %}{% url 'work_detail_old' work.pk %}{% endif %}">{{ work.title }}</a>
+                        </li>
+                    {% empty %}
+                        <li class="d-block">No works linked yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
     </div>
-
-
-
-    <br>
-
-
-    {% if user.is_authenticated %}
-        <a href="{% url 'author_update' author.pk %}" class="btn btn-primary">Update</a>
-    {% endif %}
-    <br>
-    <br>
-
-
-
-{% endblock content %}
-
+    <section id="volumes" class="entry mt-4">
+        <h2>Volumes on the shelves</h2>
+        <div class="editions text-center">
+            {% for volume in volumes %}
+                <div>
+                    <a href="{{ volume.get_absolute_url }}">
+                        <span class="jacket mb-2">{% include "partials/_author_volume_cover.html" %}</span>
+                        {{ volume.title }}
+                    </a>
+                    <div class="metadata">
+                        {{ volume.edition|default:"" }}{% if volume.edition and volume.publication_year %} · {% endif %}{{ volume.publication_year|default:"" }}
+                    </div>
+                    {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
+                </div>
+            {% empty %}
+                <p class="text-start w-100" style="grid-column: 1 / -1">No volumes linked yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+{% endblock %}

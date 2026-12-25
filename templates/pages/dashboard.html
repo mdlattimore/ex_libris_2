@@ -1,163 +1,169 @@
 {% extends "_base.html" %}
+{% load static humanize %}
+{% block title %}Library · Ex Libris{% endblock %}
+{% block css %}
+{{ block.super }}
+<style>
+    .library { --ink: #243753; --rule: #dedfdc; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; }
+    .library header { background: #f1ebdf; border-top: 4px solid #af8549; }
+    .library h2, .library h3 { font-family: Georgia, serif; color: inherit; }
+    .library h2 { font-size: 1.65rem; margin-bottom: 1.2rem; }
+    .library a:not(.btn) { color: #236762; text-underline-offset: .2em; }
+    .library .snapshot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem 0; }
+    .library .snapshot a { color: var(--ink); text-decoration: none; border-left: 1px solid #d7cbb7; }
+    .library .snapshot strong { display: block; font: clamp(1.65rem, 3.2vw, 2.65rem) Georgia, serif; }
+    .library .snapshot span, .library .label {
+        font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #795728;
+    }
+    .library .entry { display: flex; align-items: center; border-top: 1px solid var(--rule); }
+    .library .browse { display: flex; align-items: center; gap: 1rem; flex: 1; padding: 1rem 0; text-decoration: none; }
+    .library .browse i { font-size: 1.35rem; color: #94682f; }
+    .library .browse strong { display: block; color: var(--ink); font: 1.3rem Georgia, serif; }
+    .library .browse small { color: #566477; }
+    .library .browse:hover strong, .library .snapshot a:hover span { text-decoration: underline; }
+    .library .entry > a + a { padding: .6rem; font-size: .9rem; }
+    .library aside { background: white; border-top: 3px solid var(--ink); }
+    .library .jacket { max-width: 100%; max-height: 15rem; box-shadow: 0 8px 16px #19294033; }
+    .library .btn-primary { background: var(--ink); border-color: var(--ink); }
+    .library .btn-primary:hover { background: #355576; }
+    @media (max-width: 767px) {
+        .library .snapshot a:first-child { border: 0; }
+    }
+    @media (max-width: 480px) {
+        .library .snapshot { grid-template-columns: repeat(2, 1fr); }
+        .library .snapshot a:nth-child(odd) { border: 0; }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-    <br>
-    <div class="text-center mb-4">
-        <img src="../static/images/el_logo.png" alt="logo" style="max-height: 100px; width: auto;">
-    </div>
-
-    <div class="border border-secondary shadow rounded-3 mb-5 pt-2">
-        <div class="row m-2 mb-3 align-items-stretch">
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'work_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Works</div>
-                    <div class="card-body text-center">The work itself</div>
+<main class="library my-4 pb-4">
+    <header class="rounded-3 p-4 py-lg-5 mb-4 text-center">
+        <div class="row align-items-center gy-4">
+            <h1 class="col-md-4 mb-0">
+                <img src="{% static 'images/el_logo.png' %}" alt="Ex Libris" class="img-fluid" width="230">
+            </h1>
+            <nav class="col-md-8 snapshot" aria-label="Library totals">
+                <a href="{% url 'volume_list' %}">
+                    <strong>{{ volume_count|intcomma }}</strong><span>Volumes</span>
                 </a>
-                {% if user.is_staff %}
-                    <a href="{% url 'work_create' %}" class="mt-auto">Add+</a>
-                {% endif %}
-            </div>
-
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'volume_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Volumes</div>
-                    <div class="card-body text-center">Physical copies</div>
+                <a href="{% url 'work_list' %}">
+                    <strong>{{ work_count|intcomma }}</strong><span>Works</span>
                 </a>
-                {% if user.is_staff %}
-                    <a href="{% url 'isbn_lookup' %}" class="mt-auto">Add+</a>
-                {% endif %}
-            </div>
-
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'author_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Authors</div>
-                    <div class="card-body text-center">Creators</div>
+                <a href="{% url 'author_list' %}">
+                    <strong>{{ author_count|intcomma }}</strong><span>Authors</span>
                 </a>
-                {% if user.is_staff %}
-                    <a href="{% url 'author_create' %}" class="mt-auto">Add+</a>
-                {% endif %}
-            </div>
-
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'bookshelf_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Bookshelves</div>
-                    <div class="card-body text-center">Thematic groupings of Volumes</div>
+                <a href="{% url 'bookset_list' %}">
+                    <strong>{{ set_count|intcomma }}</strong><span>Sets</span>
                 </a>
-                {% if user.is_staff %}
-                    <a href="{% url 'bookshelf_create' %}" class="mt-auto">Add+</a>
-                {% endif %}
-            </div>
-
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'collection_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Collections</div>
-                    <div class="card-body text-center">Thematic groupings of Works</div>
-                </a>
-                {% if user.is_staff %}
-                    <a href="{% url 'collection_create' %}" class="mt-auto">Add+</a>
-                {% endif %}
-            </div>
-
-            <div class="col text-center d-flex flex-column">
-                <a href="{% url 'bookset_list' %}" class="card text-decoration-none w-100 mb-2 h-100">
-                    <div class="card-header text-center">Sets</div>
-                    <div class="card-body text-center">Book sets</div>
-                </a>
-                {% if user.is_staff %}
-                    <!-- A placeholder to maintain cards of equal height -->
-                    <a aria-disabled="true" tabindex="-1">&nbsp;</a>
-                {% endif %}
-            </div>
+            </nav>
         </div>
-    </div>
+    </header>
 
-
-
-
-    <!-- Recent Activity -->
-    {% if user.is_staff %}
-        <div class="row mb-5">
-            <div class="col-md-1"></div>
-            <div class="col-sm-5">
-                <h1 class="display-8 text-center">Recent Activity</h1>
-                <ul>
-                    {% for book in books|slice:"0:5:1" %}
-                        <li>{{ book.title }}</li>
+    <div class="row g-4 gx-lg-5">
+        <div class="col-md-6 col-lg-7">
+            <nav aria-label="Catalog" class="pt-3">
+                <h2>Browse the catalog</h2>
+                <div class="entry">
+                    <a class="browse" href="{% url 'volume_list' %}">
+                        <i class="bi bi-book" aria-hidden="true"></i>
+                        <span><strong>Volumes</strong><small>Physical copies and editions</small></span>
+                    </a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'isbn_lookup' %}" aria-label="Add volume">+ Add</a>
+                    {% endif %}
+                </div>
+                <div class="entry">
+                    <a class="browse" href="{% url 'work_list' %}">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                        <span><strong>Works</strong><small>Titles across editions</small></span>
+                    </a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'work_create' %}" aria-label="Add work">+ Add</a>
+                    {% endif %}
+                </div>
+                <div class="entry">
+                    <a class="browse" href="{% url 'author_list' %}">
+                        <i class="bi bi-pen" aria-hidden="true"></i>
+                        <span><strong>Authors</strong><small>Writers and their works</small></span>
+                    </a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'author_create' %}" aria-label="Add author">+ Add</a>
+                    {% endif %}
+                </div>
+                <div class="entry">
+                    <a class="browse" href="{% url 'bookset_list' %}">
+                        <i class="bi bi-bookshelf" aria-hidden="true"></i>
+                        <span><strong>Book sets</strong><small>Multi-volume sets</small></span>
+                    </a>
+                    <i class="bi bi-arrow-right me-2" aria-hidden="true"></i>
+                </div>
+                <div class="entry">
+                    <a class="browse" href="{% url 'bookshelf_list' %}">
+                        <i class="bi bi-bookmark" aria-hidden="true"></i>
+                        <span><strong>Bookshelves</strong><small>Volumes grouped by theme</small></span>
+                    </a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'bookshelf_create' %}" aria-label="Add bookshelf">+ Add</a>
+                    {% endif %}
+                </div>
+                <div class="entry">
+                    <a class="browse" href="{% url 'collection_list' %}">
+                        <i class="bi bi-collection" aria-hidden="true"></i>
+                        <span><strong>Collections</strong><small>Works grouped by theme</small></span>
+                    </a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'collection_create' %}" aria-label="Add collection">+ Add</a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+        <div class="col-md-6 col-lg-5">
+            <aside class="rounded-3 p-4 shadow-sm">
+                {% if user.is_staff %}
+                    <h2>Recent acquisitions</h2>
+                    {% for book in acquisitions %}
+                        <div class="border-top py-2">
+                            <a href="{{ book.get_absolute_url }}">{{ book.title }}</a>
+                            <small class="d-block text-secondary">{{ book.acquisition_date|date:"M j, Y" }}</small>
+                        </div>
+                    {% empty %}
+                        <p>No acquisition dates recorded yet.</p>
                     {% endfor %}
-                </ul>
-            </div>
-            <div class="col-sm-5">
-                <h1 class="display-8 text-center">Maintenance Queues</h1>
-            </div>
+                    <h2 class="mt-4">Library tools</h2>
+                    <nav class="row row-cols-2 g-2" aria-label="Library tools">
+                        <div><a class="btn btn-outline-dark btn-sm w-100 h-100" href="{% url 'admin:index' %}">Admin panel</a></div>
+                        <div><a class="btn btn-outline-dark btn-sm w-100 h-100" href="{% url 'stats' %}">Statistics</a></div>
+                        <div><a class="btn btn-outline-dark btn-sm w-100 h-100" href="{% url 'pricing_calculator' %}">Pricing calculator</a></div>
+                        <div><a class="btn btn-outline-dark btn-sm w-100 h-100" href="{% url 'dev_note_list' %}">Dev notes</a></div>
+                    </nav>
+                {% elif rand_vol %}
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <span class="label">Book roulette</span>
+                        <a href="{% url 'dashboard' %}"><i class="bi bi-shuffle me-1"></i> Shuffle</a>
+                    </div>
+                    {% with cover=rand_vol.cover_src|default:rand_vol.cover_url author=rand_vol.display_author %}
+                        {% if cover %}
+                            <a href="{{ rand_vol.get_absolute_url }}" class="d-block text-center mb-4">
+                                <img src="{{ cover }}" alt="Cover of {{ rand_vol.title }}" class="jacket">
+                            </a>
+                        {% endif %}
+                        <h2 class="mb-2">{{ rand_vol.title }}</h2>
+                        {% if author %}<a href="{{ author.get_absolute_url }}">{{ author }}</a>{% endif %}
+                        {% if rand_vol.edition %}<div class="text-secondary">{{ rand_vol.edition }}</div>{% endif %}
+                    {% endwith %}
+                    {% if rand_vol.description %}
+                        <p class="mt-3 lh-lg">{{ rand_vol.description|truncatewords:42 }}</p>
+                    {% endif %}
+                    <div class="mt-2">
+                        <a class="btn btn-primary" href="{{ rand_vol.get_absolute_url }}">View volume →</a>
+                    </div>
+                {% else %}
+                    <h2>Book roulette</h2>
+                    <p>A random selection will appear here once the library has a volume.</p>
+                {% endif %}
+            </aside>
         </div>
-    {% endif %}
-
-    {% if not user.is_staff %}
-        <h1 class="display-7 mb-0">Book Roulette</h1>
-        <em>A random pick from the shelves</em>
-
-        <div class="row mt-3 mb-3 g-3 align-items-start">
-            <div class="col-12 col-md-2">
-                <a href="{% url 'volume_detail' rand_vol.pk %}">
-                    <img
-                            src="{{ cover }}"
-                            alt="Random book cover"
-                            class="img-fluid"
-                            style="max-width: 150px; height: auto;"
-                    >
-                </a>
-            </div>
-
-            <div class="col-12 col-md-10">
-                <p class="mb-2">
-                    <span class="fst-italic fs-5">{{ title }}</span>
-                    {% if rand_vol.edition %} ({{ rand_vol.edition }}){% endif %}
-                </p>
-                {{ blurb }}
-            </div>
-        </div>
-
-    {% endif %}
-
-    <!-- Library Snapshot -->
-    <h1 class="display-7 text-center mb-1">Library Snapshot</h1>
-
-    <div class="border border border-secondary shadow rounded-3 mb-5 pt-2">
-        <div class="row p-2 m-3">
-            <div class="col">
-                <p class="text-center">{{ volumes|length }} Volumes</p>
-            </div>
-            <div class="col">
-                <p class="text-center">{{ works|length }} Works</p>
-            </div>
-            <div class="col">
-                <p class="text-center">{{ authors|length }} Authors</p>
-            </div>
-            <div class="col">
-                <p class="text-center">{{ sets|length }} Sets</p>
-            </div>
-        </div>
-
     </div>
-
-    <!-- Tools -->
-    {% if user.is_staff %}
-        <h1 class="display-7 text-center mb-1">Tools</h1>
-        <div class="border border border-secondary shadow rounded-3 mb-5 pt-2 pb-2">
-            <div class="row m-3">
-                <div class="col text-center">
-                    <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary">Admin Panel</a>
-                </div>
-                <div class="col text-center">
-                    <a href="{% url 'stats' %}" class="btn btn-outline-secondary">Stats</a>
-                </div>
-                <div class="col text-center">
-                    <a href="{% url 'pricing_calculator' %}" class="btn btn-outline-secondary">Pricing Calculator</a>
-                </div>
-                <div class="col text-center">
-                    <a href="{% url 'dev_note_list' %}" class="btn btn-outline-secondary">Dev Notes</a>
-                </div>
-            </div>
-        </div>
-    {% endif %}
-{% endblock content %}
+</main>
+{% endblock %}
