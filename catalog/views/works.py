@@ -39,6 +39,8 @@ class WorkCreateView(LoginRequiredMixin, CreateView):
         return redirect(self.get_success_url())
 
     def form_invalid(self, form):
+        if self.request.headers.get("X-Volume-Entry"):
+            return JsonResponse({"errors": form.errors}, status=400)
         if self.request.headers.get("HX-Request"):
             html = render_to_string(
                 "partials/work_create_partial.html",

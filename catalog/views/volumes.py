@@ -1,12 +1,12 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import F, Prefetch, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import ListView, DetailView, UpdateView
 
-from catalog.forms import VolumeForm
+from catalog.forms import VolumeEntryForm, VolumeForm
 from catalog.services.covers_google import cache_google_cover_for_volume
 from catalog.utils.normalization import normalize_sort_title
 
@@ -209,21 +209,24 @@ class VolumeUpdateView(LoginRequiredMixin, UpdateView):
 
 
 
+@login_required
 def volume_create_view(request):
-    form = VolumeForm(request.POST or None)
+    form = VolumeEntryForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         volume = form.save()
         cache_google_cover_for_volume(volume)
-        response = HttpResponse()
-        response["HX-Redirect"] = reverse("volume_detail", args=[volume.pk])
-        return response
-        return render(request, "partials/volume_saved.html", {"volume": volume})
-    return render(request, "partials/volume_form_errors.html", {"form": form})
+        if request.headers.get("HX-Request"):
+            return HttpResponse(headers={"HX-Redirect": volume.get_absolute_url()})
+        return redirect(volume)
+    if request.headers.get("X-Volume-Entry"):
+        return JsonResponse({"errors": form.errors}, status=400)
+    return render(request, "partials/manual_form.html", {"volume_form": form})
+
 
 @login_required
 def manual_volume_form(request):
     """Render a blank manual entry form for creating a new Volume."""
-    form = VolumeForm()
+    form = VolumeEntryForm()
     context = {"volume_form": form}
     return render(request, "partials/manual_form.html", context)
 

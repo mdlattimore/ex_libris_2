@@ -1,14 +1,41 @@
 {% extends "_base.html" %}
-{% load crispy_forms_tags %}
-
+{% load static %}
+{% block title %}Edit volume · {{ volume.title }} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/volume_entry.css' %}">
+    {{ form.media }}
+{% endblock %}
 {% block content %}
-    <br>
-    <h1 class="text-center">Update Volume</h1>
-
-    <form action="" method="post">{% csrf_token %}
-    {% crispy form %}
-
-
-</form>
-
-{% endblock content %}
+<main class="works entry-page my-4 pb-4">
+    <header class="rounded-3 px-3 px-md-4 py-3 mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 justify-content-between">
+            <a class="label" href="{{ volume.get_absolute_url }}">← Back to volume</a>
+            <a class="btn btn-sm btn-outline-dark" href="{% url 'volume_images_manage' volume.pk %}">Manage photos</a>
+        </div>
+        <h1 class="my-2">Edit volume</h1>
+        <p class="fs-5 mb-0">{{ volume.title }}</p>
+        <nav class="d-flex flex-wrap gap-2 column-gap-4 small mt-3" aria-label="Jump to volume fields">
+            <a href="#volume-details">Details</a>
+            <a href="#publication">Publication</a>
+            <a href="#condition">Binding and condition</a>
+            <a href="#acquisition">Acquisition and value</a>
+        </nav>
+    </header>
+    <form id="manual-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="alert alert-danger mt-3" role="alert">
+                <strong>Check the highlighted fields before saving.</strong>
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        {% include "partials/_volume_fields.html" with volume_form=form editing=True %}
+        <div class="entry-actions">
+            <a class="btn btn-outline-dark" href="{{ volume.get_absolute_url }}">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+    </form>
+</main>
+{% endblock %}

@@ -32,3 +32,12 @@
     .volumes .list .jacket { grid-row: auto; }
     .volumes .list .imprint { text-align: right; }
 }
+
+@media (min-width: 992px) {
+    .volumes .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .volumes .grid .record-link { padding: .85rem .75rem; row-gap: .3rem; line-height: 1.25; }
+    .volumes .grid .jacket { margin-bottom: .45rem; }
+    .volumes .grid h2 { font-size: 1.12rem; line-height: 1.15; margin-bottom: .15rem; }
+    .volumes .grid .byline { font-size: .93rem; }
+    .volumes .grid .imprint { font-size: .85rem; }
+}
