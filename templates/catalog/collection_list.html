@@ -59,7 +59,7 @@
                     {% for work in collection.preview %}
                         <li>
                             <a href="{{ work.get_absolute_url }}">{{ work.title }}</a>
-                            <small class="d-block text-secondary">{{ work.author }}</small>
+                            <small class="d-block text-secondary">{{ work.display_authors|join:", " }}</small>
                         </li>
                     {% empty %}
                         <li class="text-secondary">No works added yet.</li>

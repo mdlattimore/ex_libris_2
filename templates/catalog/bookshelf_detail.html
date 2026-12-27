@@ -110,8 +110,7 @@
                         {% endwith %}
                         <div class="caption">
                             <h2>{{ volume.title }}</h2>
-                            {% firstof volume.primary_work.author volume.works.all.0.author as author %}
-                            {% if author %}<div class="author">{{ author }}</div>{% endif %}
+                            <div class="author">{{ volume.display_authors|join:", " }}</div>
                             <small>
                                 {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
                                 {% if volume.edition %}<span class="d-block">{{ volume.edition }}</span>{% endif %}

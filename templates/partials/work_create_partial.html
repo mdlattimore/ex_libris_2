@@ -1,8 +1,8 @@
 {% load crispy_forms_tags %}
 
-<div id="work-modal" class="modal fade show d-block" tabindex="-1"
+<div id="work-modal-dialog" class="modal fade show d-block" tabindex="-1"
      style="background: rgba(0,0,0,0.5);">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content" id="work-modal-content">
 
             <div class="modal-header">
@@ -21,32 +21,20 @@
                     {% csrf_token %}
 
 
+                    {{ form.errors }}
                     {{ form.title.label_tag }}<br>
                     {{ form.title }}<br><br>
 
                     {{ form.notes.label_tag }}<br>
                     {{ form.notes }}<br>
 
-                    {{ form.author.label_tag }}
-                    <div class="d-flex gap-2 mb-3">
-                        {{ form.author }}
-                        <button
-                                type="button"
-                                hx-get="{% url 'author_create' %}"
-                                hx-target="#author-modal"
-                                hx-swap="innerHTML"
-                                class="btn btn-outline-secondary">
-                            + Add Author
-                        </button>
-                    </div>
-
-
+                    {% include "partials/_contributions.html" with rows=form.credits %}
                     <button type="submit" class="btn btn-primary mt-3">Save Work</button>
 
                 </form>
 
                 <div id="work-form-container"></div>
-                <div id="author-modal"></div>
+
             </div>
 
         </div>
@@ -55,10 +43,7 @@
 
 <script>
     function closeWorkModal() {
-        const modal = document.getElementById("work-modal");
-        if (modal) {
-            modal.innerHTML = "";
-        }
+        document.getElementById("work-modal-dialog")?.remove();
     }
 
     function handleWorkResponse(event) {
@@ -67,7 +52,7 @@
         // If the server returned a validation HTML fragment
         if (xhr.status === 400) {
             const data = JSON.parse(xhr.responseText);
-            document.querySelector("#work-modal-content").innerHTML = data.html;
+            htmx.swap("#work-modal-dialog", data.html, {swapStyle: "outerHTML"});
             return;
         }
 
@@ -84,13 +69,3 @@
     }
 
 </script>
-
-<script>
-    function closeAuthorModal() {
-        const modal = document.getElementById("author-modal");
-        if (modal) {
-            modal.innerHTML = "";
-        }
-    }
-</script>
-

@@ -5,7 +5,6 @@
     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span class="label me-auto">Linked works</span>
         {% if not editing %}
-            <button type="button" class="btn btn-sm btn-outline-dark" data-open="author-dialog">+ Add author</button>
             <button type="button" class="btn btn-sm btn-outline-dark" data-open="work-dialog">+ Add work</button>
         {% endif %}
     </div>
@@ -22,6 +21,7 @@
         </div>
     </div>
 </section>
+{% include "partials/_contributions.html" with rows=volume_form.credits %}
 <section id="publication">
     <h2>Publication</h2>
     <div class="fields">

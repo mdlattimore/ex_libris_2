@@ -7,7 +7,8 @@ from django.utils.safestring import mark_safe
 
 from .models import (Author, Work, BookSet, Volume, AuthorAlias, Bookshelf,
                      Genre, Bibliography, VolumeBibliographyReference,
-                     VolumeImage, BooksetImage, DevNote, Collection)
+                     VolumeImage, BooksetImage, DevNote, Collection,
+                     Contributor, WorkContribution, VolumeContribution)
 from django.urls import path
 from django.shortcuts import redirect, render
 from django.utils.html import format_html
@@ -30,6 +31,25 @@ class VolumeInline(admin.TabularInline):
     verbose_name = "Volume"
     verbose_name_plural = "Volumes this work appears in"
 
+
+class WorkContributionInline(admin.TabularInline):
+    model = WorkContribution
+    extra = 1
+
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        if db_field.name == "role":
+            kwargs["initial"] = WorkContribution.Role.AUTHOR
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
+
+    autocomplete_fields = ["contributor"]
+
+
+class VolumeContributionInline(admin.TabularInline):
+    model = VolumeContribution
+    extra = 1
+    autocomplete_fields = ["contributor"]
+
+
 @admin.register(Bookshelf)
 class BookshelfAdmin(admin.ModelAdmin):
     list_display = ['name']
@@ -50,6 +70,29 @@ class AuthorAdmin(admin.ModelAdmin):
 class AuthorAlias(admin.ModelAdmin):
     list_display = ['alias', 'author']
 
+
+@admin.register(Contributor)
+class ContributorAdmin(admin.ModelAdmin):
+    model = Contributor
+    search_fields = ('full_name',)
+    list_display = ['full_name']
+    ordering = ('full_name',)
+
+
+@admin.register(WorkContribution)
+class WorkContributionAdmin(admin.ModelAdmin):
+    model = WorkContribution
+    list_display = ['contributor', 'work']
+    ordering = ('contributor', 'work')
+
+
+@admin.register(VolumeContribution)
+class VolumeContributionAdmin(admin.ModelAdmin):
+    model = VolumeContribution
+    list_display = ['contributor', 'volume']
+    ordering = ('contributor', 'volume')
+
+
 @admin.register(Genre)
 class GenreAdmin(admin.ModelAdmin):
     list_display = ["name"]
@@ -68,11 +111,12 @@ class AddToCollectionForm(forms.Form):
 
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin):
+    exclude = ("author",)
     list_display = ['title',]
     ordering = ('sort_title',)
     search_fields = ('title',)
     filter_horizontal = ("collections",)
-    inlines = [VolumeInline]
+    inlines = [VolumeInline, WorkContributionInline]
 
 
 
@@ -170,7 +214,7 @@ class AddToBookshelfForm(forms.Form):
 class VolumeAdmin(admin.ModelAdmin):
     list_display = ['title', 'edition']
     ordering = ('sort_title',)
-    inlines = [VolumeBibliographyReferenceInline, VolumeImageInline]
+    inlines = [VolumeBibliographyReferenceInline, VolumeImageInline, VolumeContributionInline]
     search_fields = ['title', 'edition']
     filter_horizontal = ("bookshelves",)  # <-- your M2M field name
 

@@ -1,6 +1,6 @@
 # catalog/services/stats.py
-from django.db.models import Avg, Count, Max, Sum
-from catalog.models import Author, Bookshelf, Collection, Volume, Work
+from django.db.models import Avg, Q, Count, Max, Sum
+from catalog.models import Contributor, Bookshelf, Collection, Volume, Work
 
 UNKNOWN_AUTHOR_NAME = "Unknown Author"
 
@@ -43,20 +43,20 @@ def _price_stats():
     }
 
 def _author_stats():
-    base = Author.objects.exclude(full_name=UNKNOWN_AUTHOR_NAME)
+    base = Contributor.objects.filter(workcontribution__role="author").exclude(full_name=UNKNOWN_AUTHOR_NAME)
 
-    total_authors = base.count()
+    total_authors = base.distinct().count()
 
     works_by_author = list(
         base.values("id", "slug", "full_name")
-        .annotate(count=Count("works", distinct=True))
+        .annotate(count=Count("workcontribution__work", distinct=True))
         .order_by("-count")
     )
 
     volumes_by_author = list(
         base.values("id", "slug", "full_name")
-        .filter(works__volumes__disposition__isnull=True)
-        .annotate(count=Count("works__volumes", distinct=True))
+        .annotate(count=Count("workcontribution__work__volumes", distinct=True,
+                              filter=Q(workcontribution__work__volumes__disposition__isnull=True)))
         .order_by("-count")
     )
 

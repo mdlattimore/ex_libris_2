@@ -1,0 +1,18 @@
+<section id="{{ rows.prefix }}" data-credits class="my-3 border-top pt-3">
+    <h2 class="h4">{% if rows.prefix == "work_credits" %}Work{% else %}Volume{% endif %} contributors</h2>
+    <p class="small text-secondary">
+        {% if rows.prefix == "volume_credits" %}Credit this edition’s contributors here. Authors of linked works appear automatically.{% else %}Add one row per person and role.{% endif %}
+        Position sets the order within a role.
+    </p>
+    {{ rows.management_form }}
+    {{ rows.non_form_errors }}
+    <div data-rows>
+        {% for row in rows %}{% include "partials/_credit_row.html" %}{% endfor %}
+    </div>
+    <template>{% include "partials/_credit_row.html" with row=rows.empty_form %}</template>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-sm btn-outline-dark" data-add-credit>+ Add contribution</button>
+        <button type="button" class="btn btn-sm btn-outline-dark" hx-get="{% url 'contributor_create_modal' %}?section={{ rows.prefix }}" hx-params="none"
+                hx-target="#credit-modal" aria-haspopup="dialog">+ New contributor</button>
+    </div>
+</section>

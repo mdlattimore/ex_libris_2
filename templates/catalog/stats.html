@@ -45,7 +45,7 @@
         <nav class="totals my-4" aria-label="Browse the catalog">
             <a href="{% url 'volume_list' %}"><strong>{{ total_volumes|intcomma }}</strong><span class="label">Volumes</span></a>
             <a href="{% url 'work_list' %}"><strong>{{ total_works|intcomma }}</strong><span class="label">Works</span></a>
-            <a href="{% url 'author_list' %}"><strong>{{ total_authors|intcomma }}</strong><span class="label">Authors</span></a>
+            <a href="{% url 'contributor_list' %}?role=author"><strong>{{ total_authors|intcomma }}</strong><span class="label">Authors</span></a>
         </nav>
         <p class="note mb-0 text-center">Volume counts reflect current holdings. Works and authors span the full catalog, excluding the “Unknown Author” entry.</p>
     </header>
@@ -57,8 +57,8 @@
     <section id="authors">
         <h2>Top authors</h2>
         <div class="pair">
-            {% include "partials/_stats_ranking.html" with heading="By works" entries=works_by_author|slice:":5" route="author_detail" ranked=True only %}
-            {% include "partials/_stats_ranking.html" with heading="By volumes" entries=volumes_by_author|slice:":5" route="author_detail" ranked=True only %}
+            {% include "partials/_stats_ranking.html" with heading="By works" entries=works_by_author|slice:":5" route="contributor_detail" ranked=True only %}
+            {% include "partials/_stats_ranking.html" with heading="By volumes" entries=volumes_by_author|slice:":5" route="contributor_detail" ranked=True only %}
         </div>
     </section>
     {% if user.is_superuser %}

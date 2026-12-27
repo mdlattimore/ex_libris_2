@@ -2,27 +2,29 @@ from catalog.utils.fuzzy_matching import (name_match, normalize_name,
                                           normalize_title, title_match)
 
 from catalog.integrations.google_books_provider import GoogleBooksProvider
-from catalog.models import Author, AuthorAlias, Work
+from catalog.models import Contributor, AuthorAlias, Work
 
 def resolve_author(name: str):
-    """Return best-matching Author instance, accounting for aliases and fuzzy similarity."""
+    """Return best-matching Contributor instance, accounting for aliases and fuzzy similarity."""
     if not name:
-        return Author.objects.filter(full_name="Unknown Author").first()
+        return Contributor.objects.filter(full_name="Unknown Author").first()
 
     normalized_target = normalize_name(name)
 
     # Step 1: Check aliases first (direct or fuzzy)
     for alias in AuthorAlias.objects.select_related("author"):
         if name_match(alias.alias, normalized_target) >= 90:
-            return alias.author
+            match = Contributor.objects.filter(full_name=alias.author.full_name).first()
+            if match:
+                return match
 
     # Step 2: Check direct author names
-    for author_instance in Author.objects.all():
-        if name_match(author_instance.match_name, normalized_target) >= 90:
+    for author_instance in Contributor.objects.all():
+        if name_match(author_instance.full_name, name) >= 90:
             return author_instance
 
     # Step 3: Fallback
-    return Author.objects.filter(full_name="Unknown Author").first()
+    return Contributor.objects.filter(full_name="Unknown Author").first()
 
 
 

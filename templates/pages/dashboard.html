@@ -50,7 +50,7 @@
                 <a href="{% url 'work_list' %}">
                     <strong>{{ work_count|intcomma }}</strong><span>Works</span>
                 </a>
-                <a href="{% url 'author_list' %}">
+                <a href="{% url 'contributor_list' %}?role=author">
                     <strong>{{ author_count|intcomma }}</strong><span>Authors</span>
                 </a>
                 <a href="{% url 'bookset_list' %}">
@@ -82,13 +82,20 @@
                         <a href="{% url 'work_create' %}" aria-label="Add work">+ Add</a>
                     {% endif %}
                 </div>
+<!--                <div class="entry">-->
+<!--                    <a class="browse" href="{% url 'contributor_list' %}?role=author">-->
+<!--                        <i class="bi bi-pen" aria-hidden="true"></i>-->
+<!--                        <span><strong>Authors</strong><small>Writers and their works</small></span>-->
+<!--                    </a>-->
+
+<!--                </div>-->
                 <div class="entry">
-                    <a class="browse" href="{% url 'author_list' %}">
-                        <i class="bi bi-pen" aria-hidden="true"></i>
-                        <span><strong>Authors</strong><small>Writers and their works</small></span>
+                    <a class="browse" href="{% url 'contributor_list' %}">
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                        <span><strong>Contributors</strong><small>People and their roles</small></span>
                     </a>
                     {% if user.is_staff %}
-                        <a href="{% url 'author_create' %}" aria-label="Add author">+ Add</a>
+                        <a href="{% url 'contributor_create' %}" aria-label="Add contributor">+ Add</a>
                     {% endif %}
                 </div>
                 <div class="entry">
@@ -96,7 +103,9 @@
                         <i class="bi bi-bookshelf" aria-hidden="true"></i>
                         <span><strong>Book sets</strong><small>Multi-volume sets</small></span>
                     </a>
-                    <i class="bi bi-arrow-right me-2" aria-hidden="true"></i>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'bookset_create' %}" aria-label="Add book set">+ Add</a>
+                    {% endif %}
                 </div>
                 <div class="entry">
                     <a class="browse" href="{% url 'bookshelf_list' %}">
@@ -142,14 +151,14 @@
                         <span class="label">Book roulette</span>
                         <a href="{% url 'dashboard' %}"><i class="bi bi-shuffle me-1"></i> Shuffle</a>
                     </div>
-                    {% with cover=rand_vol.cover_src|default:rand_vol.cover_url author=rand_vol.display_author %}
+                    {% with cover=rand_vol.cover_src|default:rand_vol.cover_url %}
                         {% if cover %}
                             <a href="{{ rand_vol.get_absolute_url }}" class="d-block text-center mb-4">
                                 <img src="{{ cover }}" alt="Cover of {{ rand_vol.title }}" class="jacket">
                             </a>
                         {% endif %}
                         <h2 class="mb-2">{{ rand_vol.title }}</h2>
-                        {% if author %}<a href="{{ author.get_absolute_url }}">{{ author }}</a>{% endif %}
+                        {% include "partials/_byline.html" with people=rand_vol.display_authors %}
                         {% if rand_vol.edition %}<div class="text-secondary">{{ rand_vol.edition }}</div>{% endif %}
                     {% endwith %}
                     {% if rand_vol.description %}

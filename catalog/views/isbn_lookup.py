@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from requests import RequestException
 
-from catalog.forms import AuthorCreateForm, ISBNSearchForm, VolumeEntryForm, WorkCreateForm
+from catalog.forms import ISBNSearchForm, VolumeEntryForm, WorkCreateForm
 from catalog.services.book_lookup import perform_isbn_lookup
 from catalog.utils.date_parser import parse_published_date
 
@@ -48,5 +48,4 @@ def isbn_lookup_view(request):
         return render(request, "partials/lookup_result.html", context)
 
     context["work_form"] = WorkCreateForm(auto_id="work_%s")
-    context["author_form"] = AuthorCreateForm(auto_id="author_%s")
     return render(request, "catalog/isbn_search.html", context)

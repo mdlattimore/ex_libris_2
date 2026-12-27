@@ -1,0 +1,95 @@
+{% extends "_base.html" %}
+{% load static crispy_forms_tags %}
+{% block title %}{% if bookset %}Edit book set · {{ bookset.title }}{% else %}Add book set{% endif %} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/volume_entry.css' %}">
+    {{ form.media }}
+{% endblock %}
+{% block content %}
+{% url 'bookset_list' as directory %}
+{% with back=bookset.get_absolute_url|default:directory %}
+<main class="works entry-page my-4 pb-4">
+    <header class="rounded-3 px-3 px-md-4 py-3 mb-4">
+        <a class="label" href="{{ back }}">← {% if bookset %}Back to book set{% else %}All book sets{% endif %}</a>
+        <h1 class="my-2">{% if bookset %}Edit book set{% else %}Add book set{% endif %}</h1>
+        {% if bookset %}<p class="fs-5 mb-0">{{ bookset.title }}</p>{% endif %}
+        <nav class="d-flex flex-wrap gap-3 small mt-3" aria-label="Jump to book set fields">
+            <a href="#details">Details</a>
+            <a href="#volumes">Volumes</a>
+            <a href="#cover">Cover and description</a>
+            <a href="#acquisition">Acquisition and notes</a>
+        </nav>
+    </header>
+    <form class="entry-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="alert alert-danger mt-3" role="alert">
+                <strong>Check the highlighted fields before saving.</strong>
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        <section id="details">
+            <h2>Set details</h2>
+            {{ form.title|as_crispy_field }}
+            <div class="fields">
+                {{ form.publisher|as_crispy_field }}
+                {{ form.publication_year|as_crispy_field }}
+                {{ form.isbn10|as_crispy_field }}
+                {{ form.isbn13|as_crispy_field }}
+                {{ form.illustrator|as_crispy_field }}
+                {{ form.total_volumes|as_crispy_field }}
+                {{ form.is_box_set|as_crispy_field }}
+                {{ form.boxset_case_condition|as_crispy_field }}
+            </div>
+        </section>
+        <section id="volumes" class="pb-3">
+            <h2>Volumes in this set</h2>
+            <p class="small text-secondary">Choose cataloged volumes that don’t belong to another set. You can also save the set now and assign it when you add a volume. Removing a link keeps the volume in the catalog.</p>
+            {{ form.members.management_form }}
+            {{ form.members.non_form_errors }}
+            <div id="member-rows">
+                {% for member in form.members %}{% include "partials/_bookset_member.html" %}{% endfor %}
+            </div>
+            <template id="new-member">{% include "partials/_bookset_member.html" with member=form.members.empty_form %}</template>
+            <button id="add-member" type="button" class="btn btn-sm btn-outline-dark">+ Link another volume</button>
+        </section>
+        <section id="cover">
+            <h2>Cover and description</h2>
+            <p class="small text-secondary">Use a cover URL or upload photos from the book set page after saving.</p>
+            {{ form.cover_url|as_crispy_field }}
+            {% if form.cover_image %}{{ form.cover_image|as_crispy_field }}{% endif %}
+            {{ form.description|as_crispy_field }}
+        </section>
+        <section id="acquisition">
+            <h2>Acquisition and notes</h2>
+            <div class="fields">
+                {{ form.acquisition_date|as_crispy_field }}
+                {{ form.acquisition_year|as_crispy_field }}
+                {{ form.source|as_crispy_field }}
+                {{ form.price|as_crispy_field }}
+            </div>
+            {{ form.notes|as_crispy_field }}
+        </section>
+        <div class="entry-actions">
+            <a class="btn btn-outline-dark" href="{{ back }}">Cancel</a>
+            <button type="submit" class="btn btn-primary">{% if bookset %}Save changes{% else %}Save book set{% endif %}</button>
+        </div>
+    </form>
+</main>
+{% endwith %}
+{% endblock %}
+{% block javascript %}
+    {{ block.super }}
+    <script>
+        document.getElementById('add-member').addEventListener('click', () => {
+            const total = document.getElementById('id_members-TOTAL_FORMS');
+            const rows = document.getElementById('member-rows');
+            const template = document.getElementById('new-member');
+            rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__prefix__', total.value));
+            total.value = Number(total.value) + 1;
+            rows.lastElementChild.querySelector('select').focus();
+        });
+    </script>
+{% endblock %}

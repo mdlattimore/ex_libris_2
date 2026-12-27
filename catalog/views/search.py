@@ -1,7 +1,8 @@
-from django.db.models import Q, Count, Prefetch
+from catalog.services.bylines import author_matches, volume_bylines, work_credits
+from django.db.models import Q, Count
 from django.views.generic import TemplateView
 
-from catalog.models import Author, Work, Volume, BookSet
+from catalog.models import Contributor, Work, Volume, BookSet
 
 
 class SearchResultsView(TemplateView):
@@ -24,7 +25,7 @@ class SearchResultsView(TemplateView):
 
         # --- AUTHORS ---
         authors = (
-            Author.objects.filter(
+            Contributor.objects.filter(
                 Q(full_name__icontains=q) |
                 Q(bio__icontains=q)  # keep if you have this field
             )
@@ -37,12 +38,12 @@ class SearchResultsView(TemplateView):
         works = (
             Work.objects.filter(
                 Q(title__icontains=q) |
-                Q(author__full_name__icontains=q) |
+                author_matches(q) |
                 Q(notes__icontains=q) |
                 Q(genre__name__icontains=q) |
                 Q(work_type__icontains=q)
             )
-            .select_related("author")
+            .select_related("author").prefetch_related(work_credits())
             .annotate(volume_count=Count("volumes", distinct=True))
             .distinct()
             .order_by("sort_title")
@@ -58,24 +59,21 @@ class SearchResultsView(TemplateView):
                 | Q(illustrator__icontains=q)  # keep if this exists
                 | Q(volumes__title__icontains=q)
                 | Q(volumes__works__title__icontains=q)
-                | Q(volumes__works__author__full_name__icontains=q)
+                | author_matches(q, "volumes__works__")
             )
             .order_by("sort_title")
         )
 
         # --- VOLUMES ---
-        # Prefetch works with author in one go; template should NOT call .first().
-        works_qs = Work.objects.select_related("author").order_by("sort_title")
-
         volumes = (
             Volume.objects.filter(
                 Q(title__icontains=q) |
                 Q(works__title__icontains=q) |
-                Q(works__author__full_name__icontains=q) |
+                author_matches(q, "works__") |
                 Q(works__genre__name__icontains=q)
             )
             .select_related("cover_image", "primary_work__author")
-            .prefetch_related(Prefetch("works", queryset=works_qs))
+            .prefetch_related(*volume_bylines())
             .distinct()
             .order_by("sort_title")
         )

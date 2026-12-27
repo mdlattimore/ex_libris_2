@@ -1,0 +1,10 @@
+{% load crispy_forms_tags %}
+<div class="row gx-2 align-items-start mb-1" data-credit>
+    {{ row.id }}{{ row.id.errors }}{{ row.non_field_errors }}
+    <div class="col-12 col-md-5">{{ row.contributor|as_crispy_field }}</div>
+    <div class="col-6 col-md-3">{{ row.role|as_crispy_field }}</div>
+    <div class="col-3 col-md-2">{{ row.position|as_crispy_field }}</div>
+    <div class="col-3 col-md-2 pt-4">
+        <label class="small mt-2">{{ row.DELETE }} Remove</label>
+    </div>
+</div>

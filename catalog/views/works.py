@@ -1,3 +1,4 @@
+from catalog.services.bylines import author_matches, author_sort_key, work_credits
 from itertools import chain
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -10,7 +11,7 @@ from django.views.generic import DetailView, UpdateView
 
 from catalog.forms import WorkCreateForm  # or whatever your
 from catalog.models import BookSet
-from catalog.models import Work, Volume
+from catalog.models import Work, Volume, WorkContribution
 from catalog.utils.normalization import normalize_sort_title
 from catalog.views import CatalogBaseView
 from django.db.models import F, Prefetch, Q
@@ -40,7 +41,7 @@ class WorkCreateView(LoginRequiredMixin, CreateView):
 
     def form_invalid(self, form):
         if self.request.headers.get("X-Volume-Entry"):
-            return JsonResponse({"errors": form.errors}, status=400)
+            return JsonResponse({"errors": form.entry_errors()}, status=400)
         if self.request.headers.get("HX-Request"):
             html = render_to_string(
                 "partials/work_create_partial.html",
@@ -52,7 +53,7 @@ class WorkCreateView(LoginRequiredMixin, CreateView):
         return super().form_invalid(form)
 
 
-class WorkCreateModalView(CreateView):
+class WorkCreateModalView(LoginRequiredMixin, CreateView):
     model = Work
     form_class = WorkCreateForm
 
@@ -72,7 +73,7 @@ class WorkCreateModalView(CreateView):
         return JsonResponse({"html": html}, status=400)
 
 
-class WorkUpdateView(UpdateView):
+class WorkUpdateView(LoginRequiredMixin, UpdateView):
     model = Work
     form_class = WorkCreateForm
     context_object_name = "work"
@@ -140,13 +141,13 @@ class WorkListView(CatalogBaseView):
         )
 
         works = Work.objects.select_related("author").prefetch_related(
-            Prefetch("volumes", queryset=volumes_qs)
+            work_credits(), Prefetch("volumes", queryset=volumes_qs)
         )
         self.query = self.request.GET.get("q", "").strip()
         if self.query:
             works = works.filter(
-                Q(title__icontains=self.query) | Q(author__full_name__icontains=self.query)
-            )
+                Q(title__icontains=self.query) | author_matches(self.query)
+            ).distinct()
         self.kind = self.request.GET.get("kind", "")
         if self.kind in dict(Work.WORK_TYPE_CHOICES):
             works = works.filter(work_type=self.kind)
@@ -154,7 +155,7 @@ class WorkListView(CatalogBaseView):
             self.kind = ""
         ordering = {
             "title": (),
-            "author": ("author__sort_name",),
+            "author": (author_sort_key(),),
             "oldest": (F("first_published").asc(nulls_last=True),),
             "newest": (F("first_published").desc(nulls_last=True),),
         }
@@ -174,7 +175,9 @@ class WorkDetailView(DetailView):
     model = Work
     context_object_name = "work"
     template_name = "catalog/work_detail.html"
+    # Keep the legacy author available until all works have author credits.
     queryset = Work.objects.select_related("author").prefetch_related(
+        Prefetch("contributions", queryset=WorkContribution.with_contributors()),
         "genre", "collections",
         Prefetch(
             "volumes",

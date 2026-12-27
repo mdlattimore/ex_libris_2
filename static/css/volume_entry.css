@@ -3,7 +3,7 @@
 .entry-page #searching:not(.htmx-request) { display: none; }
 .entry-page #entry-notice:not(:empty), .entry-page #searching { margin-top: .7rem; }
 .entry-page .lookup-match img { max-width: 25%; max-height: 9rem; box-shadow: 2px 4px 8px #24375335; }
-.entry-page dialog, .entry-page #manual-form {
+.entry-page dialog, .entry-page :is(#manual-form, .entry-form) {
     background: white;
     color: var(--ink);
     border: 1px solid var(--rule);
@@ -22,8 +22,8 @@ body:has(.entry-page dialog[open]) { overflow: hidden; }
 .entry-page .dialog-top { top: 0; justify-content: space-between; }
 .entry-page .dialog-top h2 { margin: 0; }
 .entry-page .entry-actions { bottom: 0; justify-content: end; border-top: 1px solid var(--rule); }
-.entry-page #manual-form > section, .entry-page details { padding-top: 1.25rem; }
-.entry-page #manual-form > section + section, .entry-page details { border-top: 1px solid var(--rule); }
+.entry-page :is(#manual-form, .entry-form) > section, .entry-page details { padding-top: 1.25rem; }
+.entry-page :is(#manual-form, .entry-form) > section + section, .entry-page details { border-top: 1px solid var(--rule); }
 .entry-page details { padding-bottom: 1.25rem; }
 .entry-page summary { font-weight: 600; color: #236762; }
 .entry-page .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.3rem; }

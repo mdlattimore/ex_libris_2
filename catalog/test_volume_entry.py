@@ -21,9 +21,12 @@ class VolumeEntryTests(TestCase):
     def test_entry_and_manual_forms(self):
         page = self.client.get(reverse("isbn_lookup"))
         self.assertContains(page, 'id="work-dialog"', count=1)
-        self.assertContains(page, 'id="author-dialog"', count=1)
+        self.assertContains(page, 'name="work_credits-0-contributor"')
+        self.assertContains(page, '?section=work_credits')
         manual = self.client.get(reverse("manual_volume_form"), headers=self.headers)
         self.assertContains(manual, 'id="manual-form"', count=1)
+        self.assertContains(manual, 'name="volume_credits-0-contributor"')
+        self.assertContains(manual, '?section=volume_credits')
         for field in manual.context["volume_form"].fields:
             self.assertContains(manual, f'name="{field}"', count=1)
 
@@ -56,7 +59,7 @@ class VolumeEntryTests(TestCase):
             self.assertNotContains(response, 'id="manual-form"')
 
     def test_validation_returns_errors_without_replacing_form(self):
-        for route, field in (("author_create", "full_name"), ("work_create", "title"),
+        for route, field in (("contributor_create", "full_name"), ("work_create", "title"),
                              ("volume_create", "isbn10")):
             response = self.client.post(reverse(route), {"isbn10": "bad"}, headers=self.headers)
             self.assertEqual(response.status_code, 400)
@@ -65,20 +68,25 @@ class VolumeEntryTests(TestCase):
     @patch("catalog.views.volumes.cache_google_cover_for_volume")
     def test_nested_creation_and_redirect(self, cache):
         author = self.client.post(
-            reverse("author_create"), {"full_name": "Jane Doe"}, headers=self.headers
+            reverse("contributor_create"), {"full_name": "Jane Doe"}, headers=self.headers
         ).json()
         work = self.client.post(
-            reverse("work_create"), {"title": "Sample", "author": author["id"]},
+            reverse("work_create"), {"title": "Sample", "work_credits-TOTAL_FORMS": 1,
+             "work_credits-INITIAL_FORMS": 0, "work_credits-0-contributor": author["id"],
+             "work_credits-0-role": "author", "work_credits-0-position": 1},
             headers=self.headers,
         ).json()
         response = self.client.post(
             reverse("volume_create"),
             {"title": "Sample edition", "works": [work["id"]], "primary_work": work["id"],
-             "isbn13": "978-0-06-339619-7", "volume_json": '{"title":"Sample"}'},
+             "isbn13": "978-0-06-339619-7", "volume_json": '{"title":"Sample"}',
+             "volume_credits-TOTAL_FORMS": 0, "volume_credits-INITIAL_FORMS": 0},
             headers=self.headers,
         )
         volume = Volume.objects.get()
-        self.assertEqual(volume.works.get().author_id, author["id"])
+        self.assertIsNone(volume.works.get().author_id)
+        self.assertEqual(volume.works.get().authors[0].contributor_id, author["id"])
+        self.assertFalse(Author.objects.exists())
         self.assertEqual(volume.primary_work_id, work["id"])
         self.assertEqual(volume.isbn13, "9780063396197")
         self.assertEqual(volume.volume_json, {"title": "Sample"})
@@ -98,7 +106,10 @@ class VolumeEntryTests(TestCase):
         self.assertNotContains(page, 'data-open="work-dialog"')
         self.assertEqual(page.context["form"]["works"].value(), [work.pk])
 
-        data = {"title": "Revised edition", "works": [work.pk], "primary_work": work.pk}
+        data = {"title": "Revised edition", "works": [work.pk], "primary_work": work.pk,
+                "volume_credits-TOTAL_FORMS": 1, "volume_credits-INITIAL_FORMS": 0,
+                "volume_credits-0-position": 1, "volume_credits-0-role": "",
+                "volume_credits-0-contributor": ""}
         invalid = self.client.post(url, {**data, "shipping_cost": "invalid"})
         self.assertContains(invalid, "<details open>")
         self.assertContains(invalid, 'value="Revised edition"')

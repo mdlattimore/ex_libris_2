@@ -52,7 +52,7 @@
                                 {% if work.first_published %} · {{ work.first_published }}{% endif %}
                             </div>
                             <h3><a class="title" href="{{ work.get_absolute_url }}">{{ work.title }}</a></h3>
-                            <a href="{{ work.author.get_absolute_url }}">{{ work.author }}</a>
+                            {% include "partials/_byline.html" with people=work.display_authors %}
                         </div>
                     </div>
                     {% if work.volumes.all %}

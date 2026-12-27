@@ -7,13 +7,21 @@ from django.conf.urls.static import static
 
 
 urlpatterns = [
-    path('author_create/', views.AuthorCreateView.as_view(),
+    path("contributor_list/", views.ContributorListView.as_view(), name="contributor_list"),
+    path("contributor_detail/<slug:slug>/", views.ContributorDetailView.as_view(),
+         name="contributor_detail"),
+    path("contributor_create/", views.ContributorCreateView.as_view(), name="contributor_create"),
+    path("contributor_create_modal/", views.ContributorCreateModalView.as_view(),
+         name="contributor_create_modal"),
+    path("contributor_update/<int:pk>/", views.ContributorUpdateView.as_view(),
+         name="contributor_update"),
+    path('author_create/', views.ContributorCreateView.as_view(),
          name='author_create'),
-    path('author_create_modal/', views.AuthorCreateModalView.as_view(),
+    path('author_create_modal/', views.ContributorCreateModalView.as_view(),
          name='author_create_modal'),
     path('author_update/<int:pk>/', views.AuthorUpdateView.as_view(),
          name='author_update'),
-    path('author_list/', views.AuthorListView.as_view(), name='author_list'),
+    path('author_list/', views.ContributorListView.as_view(default_role="author"), name='author_list'),
     path('author_detail/<int:pk>/', views.author_redirect_by_id,
          name="author_detail_old"),
     path('author_detail/<slug:slug>/', views.AuthorDetailView.as_view(),
@@ -45,6 +53,8 @@ urlpatterns = [
     path( "volume_detail/<slug:slug>/images/add/",
           views.VolumeImageUploadView.as_view(), name="volume_image_add"),
 
+    path("bookset_create/", views.BookSetCreateView.as_view(), name="bookset_create"),
+    path("bookset_update/<int:pk>/", views.BookSetUpdateView.as_view(), name="bookset_update"),
     path('bookset_list/', views.BookSetListView.as_view(), name='bookset_list'),
     path('bookset_detail/<int:pk>/', views.bookset_redirect_by_id,
          name='bookset_detail_old'),

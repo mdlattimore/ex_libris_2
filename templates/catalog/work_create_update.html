@@ -1,23 +1,24 @@
 {% extends "_base.html" %}
 {% load crispy_forms_tags %}
-
+{% block title %}{% if work %}Edit{% else %}Add{% endif %} work · Ex Libris{% endblock %}
 {% block content %}
-    <br>
-    <h1 class="text-center">Add/Update Work</h1>
-    <br>
-    <form action="" method="post">{% csrf_token %}
-        {% crispy form %}
-        
-
+    <h1 class="text-center my-4">{% if work %}Edit{% else %}Add{% endif %} work</h1>
+    <form method="post" class="pb-4" novalidate>
+        {% csrf_token %}
+        {{ form.media }}
+        {{ form.non_field_errors }}
+        {{ form.title|as_crispy_field }}
+        {% include "partials/_contributions.html" with rows=form.credits %}
+        <div class="row">
+            <div class="col-md-3">{{ form.collections|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.first_published|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.work_type|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.genre|as_crispy_field }}</div>
+            <div class="col-md-6">{{ form.notes|as_crispy_field }}</div>
+            <div class="col-md-6">{{ form.text|as_crispy_field }}</div>
+        </div>
+        {{ form.work_ebook_url|as_crispy_field }}
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{% if work %}{{ work.get_absolute_url }}{% else %}{% url 'work_list' %}{% endif %}">Cancel</a>
     </form>
-<div id="author-modal"></div>
-    <script>
-    function closeAuthorModal() {
-        const modal = document.getElementById("author-modal");
-        if (modal) {
-            modal.innerHTML = "";
-        }
-    }
-</script>
-
-{% endblock content %}
+{% endblock %}

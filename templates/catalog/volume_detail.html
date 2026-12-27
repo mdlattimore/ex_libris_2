@@ -35,7 +35,7 @@
 {% endblock %}
 {% block content %}
 <article class="record my-4">
-    {% with cover=volume.cover_src|default:volume.cover_url author=volume.display_author %}
+    {% with cover=volume.cover_src|default:volume.cover_url %}
     <header class="rounded-3 px-4 px-lg-5 mb-4">
         <div class="row align-items-center g-4">
             <div class="col-md-4 col-lg-3 text-center">
@@ -52,10 +52,9 @@
                 <div class="eyebrow text-uppercase mb-2">Ex Libris &nbsp; / &nbsp; Volume {{ volume.pk }}</div>
                 <h1>{{ volume.title }}</h1>
                 <p class="fs-5">
-                    {% if author %}
-                        <a href="{{ author.get_absolute_url }}">{{ author }}</a>
-                    {% else %}Anonymous{% endif %}
+                    {% include "partials/_byline.html" with people=volume.display_authors %}
                 </p>
+                {% include "partials/_credits.html" with credits=volume.contributions.all %}
                 <p>
                     {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
                     {% if volume.edition %}<span class="badge text-bg-light">{{ volume.edition }}</span>{% endif %}
@@ -106,7 +105,8 @@
             <section>
                 <h2>Works in this volume</h2>
                 {% for work in volume.works.all %}
-                    <a class="d-block py-2" href="{% url 'work_detail' work.pk %}">{{ work }}</a>
+                    <a class="d-block pt-2" href="{{ work.get_absolute_url }}">{{ work }}</a>
+                    <div class="small">&emsp;by {% include "partials/_byline.html" with people=work.display_authors %}</div>
                 {% empty %}
                     <p class="text-secondary">No works linked yet.</p>
                 {% endfor %}
@@ -158,9 +158,6 @@
             <section>
                 <h2>Publication details</h2>
                 <dl>
-                    {% if volume.illustrator %}
-                        <div><dt>Illustrator</dt><dd>{{ volume.illustrator|default:"—" }}</dd></div>
-                    {% endif %}
                     <div><dt>Volume type</dt><dd>{{ volume.get_volume_content_type_display|default:"—" }}</dd></div>
                     <div><dt>Edition type</dt><dd>{{ volume.get_volume_edition_type_display|default:"—" }}</dd></div>
                     <div><dt>ISBN-10</dt><dd>{{ volume.isbn10|default:"—" }}</dd></div>

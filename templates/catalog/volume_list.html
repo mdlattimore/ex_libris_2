@@ -85,8 +85,7 @@
                     <div class="jacket">{% include "partials/_author_volume_cover.html" %}</div>
                     <div>
                         <h2>{{ volume.title }}</h2>
-                        {% firstof volume.primary_work.author volume.works.all.0.author as author %}
-                        {% if author %}<div class="byline">{{ author }}</div>{% endif %}
+                        <div class="byline">{{ volume.display_authors|join:", " }}</div>
                         {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
                     </div>
                     <div class="imprint">

@@ -18,7 +18,7 @@
                                 </h6>
 
 
-                                <div><span class="small fw-light">{{ item.author }}</span></div>
+                                <div><span class="small fw-light">{{ item.display_authors|join:", " }}</span></div>
 
                                 {% with vols=item.volumes.all %}
                                     {% if view_type == "booksets" or vols %}

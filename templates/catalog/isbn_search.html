@@ -13,7 +13,8 @@
     <header class="rounded-3 px-3 px-md-4 py-3">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <h1 class="me-auto mb-0">Add volume</h1>
-            <button class="btn btn-sm btn-outline-dark" type="button" data-open="author-dialog">+ Add author</button>
+            <button class="btn btn-sm btn-outline-dark" type="button" hx-get="{% url 'contributor_create_modal' %}?section=work_credits" hx-params="none"
+                hx-target="#credit-modal" aria-haspopup="dialog">+ Add contributor</button>
             <button class="btn btn-sm btn-outline-dark" type="button" data-open="work-dialog">+ Add work</button>
         </div>
         <form method="post" id="lookup" action="{% url 'isbn_lookup' %}"
@@ -44,10 +45,7 @@
             </div>
             <div role="alert" data-errors></div>
             {{ work_form.title|as_crispy_field }}
-            <div class="d-flex gap-2 align-items-center">
-                <div class="flex-grow-1">{{ work_form.author|as_crispy_field }}</div>
-                <button class="btn btn-sm btn-outline-dark mt-3" type="button" data-open="author-dialog">+ Add author</button>
-            </div>
+            {% include "partials/_contributions.html" with rows=work_form.credits %}
             <div class="fields">
                 {{ work_form.work_type|as_crispy_field }}
                 {{ work_form.first_published|as_crispy_field }}
@@ -60,39 +58,6 @@
             <div class="entry-actions">
                 <button type="button" class="btn btn-outline-dark" data-close>Cancel</button>
                 <button class="btn btn-primary" type="submit">Save work</button>
-            </div>
-        </form>
-    </dialog>
-    <dialog id="author-dialog" aria-labelledby="author-heading">
-        <form method="post" action="{% url 'author_create' %}" data-entry="author">
-            {% csrf_token %}
-            <div class="dialog-top">
-                <h2 id="author-heading">Add author</h2>
-                <button type="button" class="btn-close" aria-label="Close" data-close></button>
-            </div>
-            <div role="alert" data-errors></div>
-            {{ author_form.full_name|as_crispy_field }}
-            <div class="fields">
-                {{ author_form.dob|as_crispy_field }}
-                {{ author_form.dod|as_crispy_field }}
-                {{ author_form.nationality|as_crispy_field }}
-                {{ author_form.author_image_url|as_crispy_field }}
-            </div>
-            {{ author_form.bio|as_crispy_field }}
-            <details>
-                <summary>Additional name fields</summary>
-                <div class="fields mt-3">
-                    {{ author_form.first_name|as_crispy_field }}
-                    {{ author_form.middle_name|as_crispy_field }}
-                    {{ author_form.last_name|as_crispy_field }}
-                    {{ author_form.sort_name|as_crispy_field }}
-                    {{ author_form.match_name|as_crispy_field }}
-                    {{ author_form.slug|as_crispy_field }}
-                </div>
-            </details>
-            <div class="entry-actions">
-                <button type="button" class="btn btn-outline-dark" data-close>Cancel</button>
-                <button class="btn btn-primary" type="submit">Save author</button>
             </div>
         </form>
     </dialog>

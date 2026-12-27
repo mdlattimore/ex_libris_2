@@ -44,7 +44,7 @@
             <div class="col-lg-3">
                 <nav class="index rounded-3 p-2 shadow-sm" aria-label="Jump to results">
                     <div class="label p-2 d-none d-lg-block">{{ total|intcomma }} result{{ total|pluralize }}</div>
-                    {% if authors %}<a href="#authors">Authors <strong>{{ authors|length|intcomma }}</strong></a>{% endif %}
+                    {% if authors %}<a href="#authors">Contributors <strong>{{ authors|length|intcomma }}</strong></a>{% endif %}
                     {% if works %}<a href="#works">Works <strong>{{ works|length|intcomma }}</strong></a>{% endif %}
                     {% if booksets %}<a href="#sets">Book sets <strong>{{ booksets|length|intcomma }}</strong></a>{% endif %}
                     {% if volumes %}<a href="#volumes">Volumes <strong>{{ volumes|length|intcomma }}</strong></a>{% endif %}
@@ -53,7 +53,7 @@
             <div class="col-lg-9 results">
                 {% if authors %}
                     <section id="authors">
-                        <h2>Authors <small>{{ authors|length|intcomma }}</small></h2>
+                        <h2>Contributors <small>{{ authors|length|intcomma }}</small></h2>
                         {% for author in authors %}
                             <a class="match" href="{{ author.get_absolute_url }}">
                                 {% include "partials/_author_portrait.html" with lazy=True %}
@@ -74,7 +74,7 @@
                             <a class="match" href="{{ work.get_absolute_url }}">
                                 <div>
                                     <h3>{{ work.title }}</h3>
-                                    <div class="byline">{{ work.author }}</div>
+                                    <div class="byline">{{ work.display_authors|join:", " }}</div>
                                     <div class="metadata">
                                         {% if work.work_type %}{{ work.get_work_type_display }} · {% endif %}
                                         {% if work.first_published %}{{ work.first_published }} · {% endif %}
@@ -109,7 +109,7 @@
                                 <div class="art">{% include "partials/_author_volume_cover.html" %}</div>
                                 <div>
                                     <h3>{{ volume.title }}{% if volume.volume_number %} · Vol. {{ volume.volume_number }}{% endif %}</h3>
-                                    <div class="byline">{% firstof volume.primary_work.author volume.works.all.0.author %}</div>
+                                    <div class="byline">{{ volume.display_authors|join:", " }}</div>
                                     <div class="metadata">
                                         {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
                                         {% if volume.edition %}<div>{{ volume.edition }}</div>{% endif %}
@@ -127,7 +127,7 @@
         <section class="text-center py-5">
             <h2>No results found</h2>
             <p>Try a surname, a shorter title, or a genre.</p>
-            <a href="{% url 'author_list' %}">Browse authors</a> · <a href="{% url 'work_list' %}">Browse works</a>
+            <a href="{% url 'contributor_list' %}">Browse contributors</a> · <a href="{% url 'work_list' %}">Browse works</a>
         </section>
     {% endif %}
 </main>

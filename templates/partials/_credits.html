@@ -1,0 +1,8 @@
+{% regroup credits by get_role_display as groups %}
+{% for group in groups %}
+    {% if not skip_authors or group.list.0.role != "author" %}
+        <span class="d-block">{{ group.grouper }}{{ group.list|pluralize }}:
+            {% for credit in group.list %}<a href="{{ credit.contributor.get_absolute_url }}">{{ credit.contributor }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+        </span>
+    {% endif %}
+{% endfor %}

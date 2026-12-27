@@ -27,7 +27,7 @@ class SiteContentMixin:
 
 
 from django.views.generic import TemplateView
-from catalog.models import Volume, Work, Author, BookSet, VolumeImage
+from catalog.models import Volume, Work, Contributor, BookSet, VolumeImage
 
 
 class DashboardView(TemplateView):
@@ -40,7 +40,7 @@ class DashboardView(TemplateView):
         context.update(
             volume_count=count,
             work_count=Work.objects.count(),
-            author_count=Author.objects.count(),
+            author_count=Contributor.objects.filter(workcontribution__role="author").distinct().count(),
             set_count=BookSet.objects.count(),
         )
         if self.request.user.is_staff:
@@ -50,7 +50,7 @@ class DashboardView(TemplateView):
         elif count:
             context["rand_vol"] = volumes.select_related(
                 "cover_image", "primary_work__author"
-            )[random.randrange(count)]
+            ).prefetch_related("primary_work__contributions__contributor")[random.randrange(count)]
         return context
 
 

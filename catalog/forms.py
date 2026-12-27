@@ -2,9 +2,11 @@
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Row, Column, HTML, Submit, Div
 from django import forms
+from .contribution_forms import VolumeCredits, WithCredits, WorkCredits
 from django_json_widget.widgets import JSONEditorWidget
 
-from .models import Volume, Work, Author, DevNote
+from .utils.fuzzy_matching import normalize_name
+from .models import Volume, Work, Author, DevNote, Contributor
 
 from crispy_forms.layout import Submit, Layout, Row, Column, HTML, Field
 
@@ -32,7 +34,9 @@ class PricingForm(forms.Form):
 
 
 
-class VolumeForm(forms.ModelForm):
+class VolumeForm(WithCredits, forms.ModelForm):
+    credit_formset = VolumeCredits
+
     class Meta:
         model = Volume
         fields = [
@@ -202,64 +206,24 @@ class VolumeForm(forms.ModelForm):
             )))
 
 
-class WorkCreateForm(forms.ModelForm):
+class WorkCreateForm(WithCredits, forms.ModelForm):
+    credit_formset = WorkCredits
+
+    def clean(self):
+        data = super().clean()
+        # An explicitly removed byline must not reappear via the legacy fallback.
+        if self.instance.author_id and any(
+            row.initial.get("role") == "author" for row in self.credits.initial_forms
+        ) and not any(
+            row.cleaned_data.get("role") == "author" and not row.cleaned_data.get("DELETE")
+            for row in self.credits.forms
+        ):
+            self.instance.author = None
+        return data
+
     class Meta:
         model = Work
-        fields = "__all__"
-        exclude = ["slug", "sort_title"]  # let save() handle both
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["author"].queryset = Author.objects.order_by("sort_name")
-
-        self.helper = FormHelper()
-        self.helper.layout = Layout(
-            Row(
-                Column("title", css_class="form-group col-md-4 mb-0"),
-
-                Column("author", css_class="form-group col-md-4 mb-0"),
-                HTML("""
-                    <div class="form-group col-md-4 mb-0 d-flex 
-                    align-items-center">
-                    <a href="#"
-                        hx-get="{% url 'author_create' %}"#}
-                        hx-target="#author-modal"#}
-                        hx-swap="innerHTML"#}
-                        class="btn btn-outline-secondary">
-                                + Add Author
-                    </a>
-                    </div>""")
-            ),
-            Row(
-                Column("collections", css_class="form-group col-md-3 mb-0"),
-                Column("first_published", css_class="form-group col-md-3 mb-0"),
-                Column("work_type", css_class="form-group col-md-3 mb-0"),
-                Column("genre", css_class="form-group col-md-3 mb-0"),
-            ),
-
-            Row(
-                Column("notes", css_class="form-group col-md-6 "
-                                          "mb-0"),
-
-                Column("text", css_class="form-group col-md-6 "
-                                         "mb-0"),
-            ),
-            Row(
-                Column("work_ebook_url", css_class="form-group col-md-4 mb-0"),
-            ),
-            Row(
-
-                Submit(
-                    "submit",
-                    "Save",
-                    css_class="form-group btn btn-primary col-md-1 mb-0",
-                ),
-                HTML('<span class="form-group col-md-1 mb-0"></span>'),
-                HTML(
-                    '<a href="javascript:javascript:history.go(-1)" class="form-group btn btn-danger col-md-1">Cancel</a>'
-                ),
-            ),
-            Div(id="author-modal"))
+        exclude = ["slug", "sort_title", "author"]
 
 
 class AuthorCreateForm(forms.ModelForm):
@@ -302,6 +266,35 @@ class AuthorCreateForm(forms.ModelForm):
                     '<a href="javascript:javascript:history.go(-1)" class="form-group btn btn-danger col-md-1">Cancel</a>'
                 ),
         ))
+
+
+class ContributorCreateForm(forms.ModelForm):
+    class Meta:
+        model = Contributor
+        fields = ("full_name", "dob", "dod", "nationality", "author_image_url", "bio")
+        labels = {
+            "full_name": "Full name",
+            "dob": "Date of birth",
+            "dod": "Date of death",
+            "author_image_url": "Portrait URL",
+            "bio": "Biography",
+        }
+        widgets = {
+            "dob": forms.DateInput(attrs={"placeholder": "YYYY-MM-DD"}, format="%Y-%m-%d"),
+            "dod": forms.DateInput(attrs={"placeholder": "YYYY-MM-DD"}, format="%Y-%m-%d"),
+        }
+
+    def clean_full_name(self):
+        name = self.cleaned_data["full_name"]
+        try:
+            match_name = normalize_name(name)
+        except (IndexError, ValueError):
+            raise forms.ValidationError("Enter a valid contributor name.")
+        if not match_name or len(match_name) > Contributor._meta.get_field("match_name").max_length:
+            raise forms.ValidationError("Enter a valid name with a shorter search key.")
+        if Contributor.objects.exclude(pk=self.instance.pk).filter(match_name=match_name).exists():
+            raise forms.ValidationError("A contributor with this name already exists.")
+        return name
 
 
 def normalize_entry_isbn(value, length=None):

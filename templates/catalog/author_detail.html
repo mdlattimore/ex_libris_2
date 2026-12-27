@@ -9,13 +9,15 @@
 {% block content %}
 <main class="authors my-4 pb-4">
     <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
-        <nav class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mb-2" aria-label="Author profile">
-            <a class="label me-auto" href="{% url 'author_list' %}">← All authors</a>
+        <nav class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mb-2" aria-label="{% block profile_label %}Author profile{% endblock %}">
+            {% block directory_link %}<a class="label me-auto" href="{% url 'author_list' %}">← All authors</a>{% endblock %}
             <a class="small" href="#works">{{ works|length }} work{{ works|length|pluralize }}</a>
             <a class="small" href="#volumes">{{ volumes|length }} volume{{ volumes|length|pluralize }}</a>
+            {% block profile_edit %}
             {% if user.is_authenticated %}
                 <a class="btn btn-sm btn-outline-dark" href="{% url 'author_update' author.pk %}">Edit author</a>
             {% endif %}
+            {% endblock %}
         </nav>
         <div class="d-flex align-items-center gap-3">
             {% include "partials/_author_portrait.html" %}
@@ -34,6 +36,7 @@
         {% endif %}
         <section id="works" class="{% if author.bio %}col-lg-5{% else %}col-12{% endif %}">
             <div class="chronology p-4 rounded-3">
+                {% block chronology %}
                 <h2>Works</h2>
                 <ul class="list-unstyled mb-0">
                     {% for work in works %}
@@ -45,6 +48,7 @@
                         <li class="d-block">No works linked yet.</li>
                     {% endfor %}
                 </ul>
+                {% endblock %}
             </div>
         </section>
     </div>
@@ -60,6 +64,7 @@
                     <div class="metadata">
                         {{ volume.edition|default:"" }}{% if volume.edition and volume.publication_year %} · {% endif %}{{ volume.publication_year|default:"" }}
                     </div>
+                    {% block volume_roles %}{% endblock %}
                     {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
                 </div>
             {% empty %}

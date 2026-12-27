@@ -1,0 +1,19 @@
+{% load crispy_forms_tags %}
+<dialog id="contributor-dialog" class="border-0 rounded-3 p-0 shadow" aria-labelledby="contributor-heading">
+    <div class="p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="contributor-heading" class="h4 mb-0">Add Contributor</h2>
+            <button type="button" class="btn-close" aria-label="Close" onclick="this.closest('dialog').remove()"></button>
+        </div>
+        <form method="post" action="{% url 'contributor_create_modal' %}"
+              hx-post="{% url 'contributor_create_modal' %}" hx-target="closest dialog" hx-swap="outerHTML">
+            {% csrf_token %}
+            {% if section %}<input type="hidden" name="section" value="{{ section }}">{% endif %}
+            {% if directory %}<input type="hidden" name="directory" value="1">{% endif %}
+            {{ form|crispy }}
+            <button type="submit" class="btn btn-primary">Save Contributor</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="this.closest('dialog').remove()">Cancel</button>
+        </form>
+    </div>
+</dialog>
+<script>document.getElementById("contributor-dialog").showModal();</script>

@@ -1,0 +1,29 @@
+{% extends "catalog/author_list.html" %}
+
+{% block role_filter %}
+    {% if letter %}<input type="hidden" name="letter" value="{{ letter }}">{% endif %}
+    <select class="form-select mb-2" name="role" aria-label="Filter by role">
+        <option value="">All roles</option>
+        {% for value, label in role_choices %}
+            <option value="{{ value }}"{% if role == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+{% endblock %}
+{% block add_person %}
+    {% if user.is_staff %}
+        <a href="{% url 'contributor_create' %}" class="btn btn-sm btn-outline-dark">+ Add contributor</a>
+        <a class="btn btn-sm btn-outline-dark" href="{% url 'contributor_create' %}"
+           hx-get="{% url 'contributor_create_modal' %}?directory=1"
+           hx-target="#contributor-modal" aria-haspopup="dialog">Quick add</a>
+        <div id="contributor-modal"></div>
+    {% endif %}
+{% endblock %}
+{% block person_metadata %}
+    <div class="metadata">
+        {% if author.dob %}Born {{ author.dob|date:"M j, Y" }}{% endif %}
+        {% if author.dob and author.dod %} · {% endif %}
+        {% if author.dod %}Died {{ author.dod|date:"M j, Y" }}{% endif %}
+    </div>
+    <div>{{ author.role_labels|join:", "|default:"No roles recorded" }}</div>
+    <small>{{ author.work_count }} work{{ author.work_count|pluralize }} · {{ author.unique_volumes|length }} volume{{ author.unique_volumes|length|pluralize }}</small>
+{% endblock %}

@@ -30,13 +30,7 @@
 
         <div class="fw-semibold lh-sm">{{ volume.title }}</div>
         <div class="small text-muted lh-sm">
-            {% if volume.primary_work %}
-                {{ volume.primary_work.author }}
-            {% else %}
-                {% with w=volume.works.all|first %}
-                    {% if w %}{{ w.author }}{% endif %}
-                {% endwith %}
-            {% endif %}
+            {{ volume.display_authors|join:", " }}
             {% if volume.edition %} · {{ volume.edition }}{% endif %}
         </div>
 

@@ -1,3 +1,4 @@
+from catalog.services.bylines import volume_bylines
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Case, Count, F, Prefetch, Q, When
 from django.shortcuts import get_object_or_404, redirect
@@ -87,7 +88,7 @@ class BookshelfDetailView(DetailView, MultipleObjectMixin):
             sort = "title"
         volumes = (
             self.object.volumes.select_related("cover_image", "primary_work__author")
-            .prefetch_related("works__author")
+            .prefetch_related(*volume_bylines())
             .order_by(*self.sort_options[sort])
         )
         return super().get_context_data(

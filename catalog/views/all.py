@@ -1,3 +1,4 @@
+from catalog.services.bylines import work_credits
 from django.db.models import Prefetch
 
 from .base import CatalogBaseView
@@ -20,7 +21,7 @@ class CatalogAllView(CatalogBaseView):
         works = (
             Work.objects
             .select_related("author")
-            .prefetch_related(Prefetch("volumes", queryset=volumes_qs))
+            .prefetch_related(work_credits(), Prefetch("volumes", queryset=volumes_qs))
         )
         booksets = (
             BookSet.objects

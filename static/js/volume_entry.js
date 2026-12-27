@@ -1,7 +1,6 @@
 (() => {
     const root = document.getElementById('volume-entry');
     const workDialog = root.querySelector('#work-dialog');
-    const authorDialog = root.querySelector('#author-dialog');
     const result = root.querySelector('#lookup-result');
     const notice = root.querySelector('#entry-notice');
     const pendingWorks = [];
@@ -34,6 +33,7 @@
     }
 
     root.addEventListener('htmx:beforeRequest', event => {
+        if (event.detail.target !== result) return;
         if (!confirmReplace()) event.preventDefault();
         else notice.textContent = '';
     });
@@ -143,12 +143,7 @@
             const saved = await response.json();
             if (saved.errors) return showErrors(form, saved.errors);
             if (!response.ok || !saved.id) throw new Error('Unexpected save response');
-            if (kind === 'author') {
-                selectOption(workDialog.querySelector('[name=author]'), saved.id, saved.name, true);
-                if (!workDialog.open) notice.textContent = saved.name + ' saved and selected for the next work.';
-            } else {
-                linkWork(saved);
-            }
+            linkWork(saved);
             form.reset();
             form.querySelectorAll('.markdownx-preview').forEach(preview => preview.replaceChildren());
             dialog.close();
@@ -159,9 +154,7 @@
             form.removeAttribute('aria-busy');
         }
     });
-    for (const dialog of [workDialog, authorDialog]) {
-        dialog.addEventListener('cancel', event => {
-            if (dialog.querySelector('[aria-busy=true]')) event.preventDefault();
-        });
-    }
+    workDialog.addEventListener('cancel', event => {
+        if (workDialog.querySelector('[aria-busy=true]')) event.preventDefault();
+    });
 })();

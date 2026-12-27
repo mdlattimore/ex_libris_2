@@ -1,0 +1,9 @@
+{% load crispy_forms_tags %}
+<div class="row gx-3">
+    {{ member.original }}{{ member.original.errors }}
+    <div class="col-md-7">{{ member.volume|as_crispy_field }}</div>
+    <div class="col-7 col-md-3">{{ member.number|as_crispy_field }}</div>
+    <div class="col-5 col-md-2 pt-4">
+        <label class="small mt-2">{{ member.DELETE }} Remove</label>
+    </div>
+</div>

@@ -49,6 +49,7 @@
                     <div class="mt-2 d-flex gap-3 align-items-center flex-wrap">
                         {% if photos %}<a href="#photos">View photos ({{ photos|length }})</a>{% endif %}
                         {% if user.is_authenticated %}
+                            <a href="{% url 'bookset_update' bookset.pk %}" class="btn btn-sm btn-outline-dark">Edit book set</a>
                             <a href="{% url 'bookset_image_add' bookset.slug %}" class="btn btn-sm btn-outline-dark">Add photos</a>
                         {% endif %}
                     </div>
@@ -70,12 +71,7 @@
                     <div>
                         {% if volume.volume_number %}<div class="label">Volume {{ volume.volume_number }}</div>{% endif %}
                         <h3 class="h5 my-1"><a class="title" href="{{ volume.get_absolute_url }}">{{ volume.title }}</a></h3>
-                        {% with first_work=volume.works.all|first %}
-                            {% firstof volume.primary_work.author first_work.author as author_name %}
-                            {% if author_name %}
-                                <a href="{% firstof volume.primary_work.author.get_absolute_url first_work.author.get_absolute_url %}">{{ author_name }}</a>
-                            {% endif %}
-                        {% endwith %}
+                        {% include "partials/_byline.html" with people=volume.display_authors %}
                         <small class="d-block text-secondary">
                             {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
                         </small>

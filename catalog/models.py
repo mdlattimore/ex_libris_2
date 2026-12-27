@@ -1,5 +1,7 @@
 import os
 
+from requests import RequestException
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -97,6 +99,116 @@ class AuthorAlias(models.Model):
     def __str__(self):
         return f"{self.alias} = {self.author.full_name}"
 
+class Contributor(models.Model):
+    full_name = models.CharField(max_length=200, unique=True)
+    first_name = models.CharField(max_length=100, blank=True, null=True)
+    middle_name = models.CharField(max_length=100, blank=True, null=True)
+    last_name = models.CharField(max_length=100, blank=True, null=True)
+    dob = models.DateField(blank=True, null=True)
+    dod = models.DateField(blank=True, null=True)
+    nationality = models.CharField(max_length=100, blank=True, null=True)
+    author_image_url = models.URLField(blank=True, null=True)
+    bio = MarkdownxField(blank=True, null=True)
+    sort_name = models.CharField(max_length=150, blank=True, null=True)
+    match_name = models.CharField(max_length=150, blank=True, null=True,
+                                  unique=True)
+    slug = models.SlugField(max_length=255, blank=True, unique=True)
+
+    @property
+    def bio_html(self):
+        return markdownify(self.bio)
+
+    def save(self, *args, **kwargs):
+        # Parse full_name into first and last names before saving.
+        # The function used (parse_name()) returns a named tuple
+        name_parts = parse_name(self.full_name)
+        self.first_name = name_parts.given_name
+        self.middle_name = name_parts.middle_name
+        self.last_name = name_parts.surname
+        full_sort_name = []
+        full_sort_name.append(name_parts.surname)
+        full_sort_name.append(name_parts.given_name)
+        full_sort_name = " ".join(full_sort_name)
+        if "of" in self.full_name.split() or "Of" in self.full_name.split():
+            self.sort_name = self.full_name
+        elif self.first_name == "Unknown":
+            self.sort_name = "ZZ Author"
+        elif self.last_name == "Various":
+            self.sort_name = "Z Author"
+        else:
+            self.sort_name = full_sort_name
+        self.match_name = normalize_name(self.full_name)
+        if not self.slug:
+            base = slugify(self.full_name) or "contributor"
+            slug = base
+            counter = 1
+
+            while Contributor.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base}-{counter}"
+                counter += 1
+
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("contributor_detail", args=[self.slug])
+
+    class Meta:
+        ordering = ['sort_name']
+
+    def __str__(self):
+        return self.full_name
+
+
+class Contribution(models.Model):
+    @classmethod
+    def with_contributors(cls):
+        return cls.objects.select_related("contributor").order_by("role", "position", "pk")
+
+    class Role(models.TextChoices):
+        AUTHOR = "author", "Author"
+        EDITOR = "editor", "Editor"
+        TRANSLATOR = "translator", "Translator"
+        ILLUSTRATOR = "illustrator", "Illustrator"
+        COMPILER = "compiler", "Compiler"
+        OTHER = "other", "Other"
+
+    contributor = models.ForeignKey(
+        Contributor,
+        on_delete=models.CASCADE,
+    )
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+    )
+
+    position = models.PositiveIntegerField(default=1)
+
+    # makes this an abstract base class
+    class Meta:
+        abstract = True
+
+
+# subclass Contribution
+class WorkContribution(Contribution):
+    work = models.ForeignKey(
+        "Work",
+        on_delete=models.CASCADE,
+        related_name="contributions",
+    )
+
+
+class VolumeContribution(Contribution):
+    volume = models.ForeignKey(
+        "Volume",
+        on_delete=models.CASCADE,
+        related_name="contributions",
+    )
+
+    def __str__(self):
+        return self.volume.title + self.contributor.full_name
+
 
 # --------- 1.5 Genre ----------------------------------
 class Genre(models.Model):
@@ -118,7 +230,43 @@ class Genre(models.Model):
 
 # -------- 2. Work -----------------------------------------
 
-class Work(models.Model):
+class ContributionRoles:
+    """Read ordered credits from the related manager, including its prefetch cache."""
+
+    contributions: models.Manager[Contribution]
+
+    def credits_for(self, role):
+        return sorted(
+            (credit for credit in self.contributions.all() if credit.role == role),
+            key=lambda credit: (credit.position, credit.pk),
+        )
+
+    @property
+    def authors(self):
+        return self.credits_for(Contribution.Role.AUTHOR)
+
+    @property
+    def editors(self):
+        return self.credits_for(Contribution.Role.EDITOR)
+
+    @property
+    def translators(self):
+        return self.credits_for(Contribution.Role.TRANSLATOR)
+
+    @property
+    def illustrators(self):
+        return self.credits_for(Contribution.Role.ILLUSTRATOR)
+
+    @property
+    def compilers(self):
+        return self.credits_for(Contribution.Role.COMPILER)
+
+    @property
+    def others(self):
+        return self.credits_for(Contribution.Role.OTHER)
+
+
+class Work(ContributionRoles, models.Model):
 
     WORK_TYPE_CHOICES = [
         ("NOVEL", "Novel"),
@@ -142,8 +290,8 @@ class Work(models.Model):
 
     title = models.CharField(max_length=255)
     sort_title = models.CharField(max_length=255, blank=True, null=True)
-    author = models.ForeignKey(Author, on_delete=models.CASCADE,
-                               related_name='works')
+    author = models.ForeignKey(Author, on_delete=models.SET_NULL, null=True,
+                               blank=True, related_name='works')
 
     work_ebook_url = models.URLField(blank=True, null=True, help_text="URL to ")
     first_published = models.IntegerField(blank=True, null=True)
@@ -199,6 +347,11 @@ class Work(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def display_authors(self):
+        people = [credit.contributor for credit in self.authors]
+        return people or ([self.author] if self.author_id else [])
 
 
 # -------- 3. BookSet -------------------------------------
@@ -287,18 +440,12 @@ class BookSet(models.Model):
         return not bool(self.cover_image_id) and bool(self.cover_url)
 
     def save(self, *args, **kwargs):
-        if not self.cover_url and (self.isbn13 or self.isbn10):
-            set_lookup = GoogleBooksProvider()
-            if self.isbn13:
-                book = set_lookup.lookup(self.isbn13)
-            else:
-                book = set_lookup.lookup(self.isbn10)
-            self.cover_url = book["cover_url"]
-            print(self.cover_url)
-
-        self.sort_title = normalize_sort_title(self.title)
-
-        super().save(*args, **kwargs)
+        if not self.cover_image_id and not self.cover_url and (self.isbn13 or self.isbn10):
+            try:
+                self.cover_url = GoogleBooksProvider.lookup(self.isbn13 or self.isbn10).get("cover_url")
+            except (LookupError, RequestException, ValueError):
+                # A stock cover is optional, even when the ISBN is present.
+                pass
 
         if self.isbn10 and not self.isbn13:
             self.isbn13 = self.convert_isbn10_to_13(self.isbn10)
@@ -306,17 +453,17 @@ class BookSet(models.Model):
             maybe10 = self.convert_isbn13_to_10(self.isbn13)
             if maybe10:
                 self.isbn10 = maybe10
-        self.sort_title = normalize_sort_title(self.title)
+        self.sort_title = normalize_sort_title(self.title)[:150]
         if not self.slug:
-            base = slugify(self.title)
-            slug = base
+            base = slugify(self.title)[:150] or "book-set"
+            if base.isdigit():
+                base = f"set-{base}"[:150]
+            self.slug = base
             counter = 1
-
-            while BookSet.objects.filter(slug=slug).exists():
-                slug = f"{base}-{counter}"
+            while BookSet.objects.exclude(pk=self.pk).filter(slug=self.slug).exists():
+                suffix = f"-{counter}"
+                self.slug = base[:150 - len(suffix)] + suffix
                 counter += 1
-
-            self.slug = slug
 
         super().save(*args, **kwargs)
 
@@ -362,15 +509,9 @@ class BookSet(models.Model):
         return reverse("bookset_detail", args=[self.slug])
 
     @property
-    def author(self):
-        # uses prefetched cache when available; does NOT hit DB
-        vols = list(self.volumes.all())
-        if not vols:
-            return ""
-        # pick a representative author however you want:
-        v0 = vols[0]
-        w = v0.primary_work or (v0.works.all()[0] if v0.works.all() else None)
-        return w.author if w else ""
+    def display_authors(self):
+        volume = next(iter(self.volumes.all()), None)
+        return volume.display_authors if volume else []
 
     def __str__(self):
         return self.title
@@ -490,7 +631,7 @@ class Bibliography(models.Model):
 
 # ------ 4. Volume ----------------------------------------
 
-class Volume(models.Model):
+class Volume(ContributionRoles, models.Model):
     BINDING_CHOICES = [
         ("HC", "Hardcover"),
         ("PB", "Paperback"),
@@ -723,12 +864,12 @@ class Volume(models.Model):
 
     @property
     def display_work(self):
-        return self.primary_work or self.works.select_related("author").first()
+        return self.primary_work or next(iter(self.works.all()), None)
 
     @property
-    def display_author(self):
-        w = self.display_work
-        return w.author if w else None
+    def display_authors(self):
+        work = self.display_work
+        return work.display_authors if work else []
 
 
     def clean(self):

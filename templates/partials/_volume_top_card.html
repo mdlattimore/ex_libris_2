@@ -49,14 +49,7 @@
                 </div>
 
                 <div class="mt-1">
-                    {% if volume.display_author %}
-                        <a href="{{ volume.display_author.get_absolute_url }}"
-                           class="link-primary text-decoration-none">
-                            {{ volume.display_author }}
-                        </a>
-                    {% else %}
-                        <span class="text-muted fst-italic">Anonymous</span>
-                    {% endif %}
+                    {% include "partials/_byline.html" with people=volume.display_authors %}
                 </div>
 
                 <div class="text-muted mt-2">

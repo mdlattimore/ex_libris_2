@@ -1,6 +1,6 @@
 {% extends "_base.html" %}
 {% load static humanize %}
-{% block title %}Authors · Ex Libris{% endblock %}
+{% block title %}{{ directory_name|default:"Authors" }} · Ex Libris{% endblock %}
 {% block css %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'css/authors.css' %}">
@@ -11,31 +11,32 @@
         <div class="label mb-2">Ex Libris &nbsp; / &nbsp; Directory</div>
         <div class="row g-3 align-items-center">
             <div class="col-md-6">
-                <h1 class="mb-0">Authors</h1>
+                <h1 class="mb-0">{{ directory_name|default:"Authors" }}</h1>
             </div>
-            <form role="search" class="col-md-6" action="{% url 'author_list' %}" method="get">
+            <form role="search" class="col-md-6" action="{% url directory_route|default:"author_list" %}" method="get">
+                {% block role_filter %}{% endblock %}
                 <div class="input-group">
                     <input class="form-control" type="search" name="q" value="{{ query }}"
-                           placeholder="Search all authors" aria-label="Search all authors by name">
+                           placeholder="Search all {{ directory_name|default:'Authors'|lower }}" aria-label="Search all {{ directory_name|default:'Authors'|lower }} by name">
                     <button class="btn btn-primary">Search</button>
                 </div>
             </form>
         </div>
     </header>
     <nav class="alphabet my-3" aria-label="Browse by surname">
-        <a href="{% url 'author_list' %}" {% if not letter and not query %}aria-current="page"{% endif %}>All</a>
+        <a href="{% url directory_route|default:"author_list" %}" {% if not letter and not query %}aria-current="page"{% endif %}>All</a>
         {% for initial in alphabet %}
-            <a href="?letter={{ initial }}" {% if initial == letter %}aria-current="page"{% endif %}>{{ initial }}</a>
+            <a href="{% if role_choices %}{% querystring letter=initial page=None %}{% else %}?letter={{ initial }}{% endif %}" {% if initial == letter %}aria-current="page"{% endif %}>{{ initial }}</a>
         {% endfor %}
     </nav>
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
         <span class="me-auto">
             {% if is_paginated %}{{ page_obj.start_index }}–{{ page_obj.end_index }} of {% endif %}
-            {{ paginator.count|intcomma }} author{{ paginator.count|pluralize }}
+            {{ paginator.count|intcomma }} {{ person_label|default:"author" }}{{ paginator.count|pluralize }}
             {% if query %}matching “{{ query }}”{% endif %}{% if letter %} · {{ letter }}{% endif %}
         </span>
-        {% if query or letter %}<a href="{% url 'author_list' %}">Clear filter</a>{% endif %}
-        {% if user.is_staff %}<a href="{% url 'author_create' %}" class="btn btn-sm btn-outline-dark">+ Add author</a>{% endif %}
+        {% if query or letter or role %}<a href="{% url directory_route|default:"author_list" %}">Clear filter</a>{% endif %}
+        {% block add_person %}{% if user.is_staff %}<a href="{% url 'contributor_create' %}" class="btn btn-sm btn-outline-dark">+ Add contributor</a>{% endif %}{% endblock %}
     </div>
     {% for author in authors_display %}
         <article class="entry">
@@ -45,10 +46,10 @@
                         {% include "partials/_author_portrait.html" with lazy=True %}
                         <div>
                             <h2>{{ author.full_name }}</h2>
-                            {% include "partials/_author_metadata.html" %}
+                            {% block person_metadata %}{% include "partials/_author_metadata.html" %}
                             {% with total=author.works.all|length copies=author.unique_volumes|length %}
                                 <small>{{ total }} work{{ total|pluralize }} · {{ copies }} volume{{ copies|pluralize }}</small>
-                            {% endwith %}
+                            {% endwith %}{% endblock %}
                         </div>
                     </a>
                 </div>
@@ -66,10 +67,10 @@
             </div>
         </article>
     {% empty %}
-        <p class="entry text-center">No authors found.</p>
+        <p class="entry text-center">No {{ directory_name|default:"Authors"|lower }} found.</p>
     {% endfor %}
     {% if is_paginated %}
-        <nav class="d-flex align-items-center justify-content-center gap-3 py-4" aria-label="Author pages">
+        <nav class="d-flex align-items-center justify-content-center gap-3 py-4" aria-label="{{ person_label|default:'author'|capfirst }} pages">
             {% if page_obj.has_previous %}
                 <a class="btn btn-sm btn-outline-dark" href="{% querystring page=page_obj.previous_page_number %}">← Previous</a>
             {% endif %}

@@ -1,0 +1,48 @@
+{% extends "_base.html" %}
+{% load static crispy_forms_tags %}
+{% block title %}{% if contributor %}Edit contributor · {{ contributor.full_name }}{% else %}Add contributor{% endif %} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/works.css' %}">
+    <link rel="stylesheet" href="{% static 'css/volume_entry.css' %}">
+    {{ form.media }}
+{% endblock %}
+{% block content %}
+{% url 'contributor_list' as directory %}
+{% with back_url=contributor.get_absolute_url|default:directory %}
+<main class="works entry-page my-4 pb-4">
+    <header class="rounded-3 px-3 px-md-4 py-3 mb-4">
+        <a class="label" href="{{ back_url }}">← {% if contributor %}Back to profile{% else %}All contributors{% endif %}</a>
+        <h1 class="my-2">{% if contributor %}Edit contributor{% else %}Add contributor{% endif %}</h1>
+        {% if contributor %}<p class="fs-5 mb-0">{{ contributor.full_name }}</p>{% endif %}
+    </header>
+    <form class="entry-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="alert alert-danger mt-3" role="alert">
+                <strong>Check the highlighted fields before saving.</strong>
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        <section aria-labelledby="person-heading">
+            <h2 id="person-heading">Personal details</h2>
+            <div class="fields">
+                {{ form.full_name|as_crispy_field }}
+                {{ form.nationality|as_crispy_field }}
+                {{ form.dob|as_crispy_field }}
+                {{ form.dod|as_crispy_field }}
+            </div>
+        </section>
+        <section aria-labelledby="profile-heading">
+            <h2 id="profile-heading">Profile</h2>
+            {{ form.author_image_url|as_crispy_field }}
+            {{ form.bio|as_crispy_field }}
+        </section>
+        <div class="entry-actions">
+            <a class="btn btn-outline-dark" href="{{ back_url }}">Cancel</a>
+            <button type="submit" class="btn btn-primary">{% if contributor %}Save changes{% else %}Save contributor{% endif %}</button>
+        </div>
+    </form>
+</main>
+{% endwith %}
+{% endblock %}

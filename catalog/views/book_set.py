@@ -1,6 +1,10 @@
+from catalog.services.bylines import author_matches, volume_bylines
 from django.db.models import F, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect
-from django.views.generic import DetailView
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.views.generic import CreateView, DetailView, UpdateView
+
+from catalog.bookset_forms import BookSetForm
 
 from catalog.models import BookSet, Volume
 from catalog.views import CatalogBaseView
@@ -9,9 +13,24 @@ from catalog.views import CatalogBaseView
 def set_volumes():
     return (
         Volume.objects.select_related("cover_image", "primary_work__author")
-        .prefetch_related("works__author")
+        .prefetch_related(*volume_bylines())
         .order_by(F("volume_number").asc(nulls_last=True), "sort_title", "pk")
     )
+
+
+class BookSetEditMixin(LoginRequiredMixin):
+    model = BookSet
+    form_class = BookSetForm
+    template_name = "catalog/bookset_create_update.html"
+    context_object_name = "bookset"
+
+
+class BookSetCreateView(BookSetEditMixin, CreateView):
+    pass
+
+
+class BookSetUpdateView(BookSetEditMixin, UpdateView):
+    pass
 
 
 class BookSetListView(CatalogBaseView):
@@ -28,8 +47,8 @@ class BookSetListView(CatalogBaseView):
                 Q(title__icontains=self.query)
                 | Q(publisher__icontains=self.query)
                 | Q(volumes__title__icontains=self.query)
-                | Q(volumes__primary_work__author__full_name__icontains=self.query)
-                | Q(volumes__works__author__full_name__icontains=self.query)
+                | author_matches(self.query, "volumes__primary_work__")
+                | author_matches(self.query, "volumes__works__")
             ).distinct()
         self.boxed = self.request.GET.get("boxed") == "1"
         if self.boxed:

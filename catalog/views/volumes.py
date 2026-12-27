@@ -1,3 +1,4 @@
+from catalog.services.bylines import author_matches, author_sort_key, volume_bylines
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import F, Prefetch, Q
@@ -12,7 +13,7 @@ from catalog.utils.normalization import normalize_sort_title
 
 
 from catalog.models import (Volume, Work, VolumeImage,
-                            VolumeBibliographyReference)
+                            VolumeBibliographyReference, WorkContribution, VolumeContribution)
 
 # class VolumeListView(ListView):
 #     model = Volume
@@ -44,7 +45,7 @@ class VolumeListView(ListView):
 
     SORTS = {
         "title": ["sort_title", "title", "id"],
-        "author": ["primary_work__author__sort_name", "sort_title", "id"],  # <-- added
+        "author": ["author_key", "sort_title", "id"],  # <-- added
         "date_added": ["date_added", "id"],
         "pub_year": ["publication_year", "sort_title", "id"],
         "publisher": ["publisher", "sort_title", "id"],
@@ -66,7 +67,7 @@ class VolumeListView(ListView):
                 "cover_image",
                 "primary_work__author",  # needed for author sort + display
             )
-            .prefetch_related("works", "works__author")
+            .prefetch_related(*volume_bylines())
         )
 
         self.query = self.request.GET.get("q", "").strip()
@@ -75,8 +76,8 @@ class VolumeListView(ListView):
             match = (
                 Q(title__icontains=self.query)
                 | Q(publisher__icontains=self.query)
-                | Q(primary_work__author__full_name__icontains=self.query)
-                | Q(works__author__full_name__icontains=self.query)
+                | author_matches(self.query, "primary_work__")
+                | author_matches(self.query, "works__")
             )
             if isbn:
                 match |= Q(isbn10__icontains=isbn) | Q(isbn13__icontains=isbn)
@@ -96,6 +97,8 @@ class VolumeListView(ListView):
         if direction not in ("asc", "desc"):
             direction = self.DEFAULT_DIR
 
+        if sort == "author":
+            qs = qs.annotate(author_key=author_sort_key(volume=True))
         self.sort = sort
         self.direction = direction
 
@@ -132,10 +135,11 @@ class VolumeDetailView(DetailView):
     template_name = "catalog/volume_detail.html"
 
     def get_queryset(self):
+        credits = WorkContribution.with_contributors()
         works_qs = (
             Work.objects
             .select_related("author")
-            .prefetch_related("genre")      # <-- key change
+            .prefetch_related("genre", Prefetch("contributions", queryset=credits))
             .order_by("sort_title")
         )
 
@@ -159,6 +163,8 @@ class VolumeDetailView(DetailView):
             )
             .prefetch_related(
                 "bookshelves",
+                Prefetch("contributions", queryset=VolumeContribution.with_contributors()),
+                Prefetch("primary_work__contributions", queryset=credits),
                 Prefetch("works", queryset=works_qs),
                 Prefetch("images", queryset=images_qs),
                 Prefetch("bibliography_refs", queryset=refs_qs),
@@ -191,7 +197,10 @@ class VolumeDetailView(DetailView):
         context["ordered_images"] = imgs
         context[
             "cover_slide_index"] = 0 if cover_id else 0  # cover will be 0 when present
-        print(context["ordered_images"])
+        groups = {}
+        for credit in volume.contributions.all():
+            groups.setdefault(credit.role, []).append(credit.contributor)
+        context["contributors_by_role"] = groups
         return context
 
 
@@ -219,7 +228,7 @@ def volume_create_view(request):
             return HttpResponse(headers={"HX-Redirect": volume.get_absolute_url()})
         return redirect(volume)
     if request.headers.get("X-Volume-Entry"):
-        return JsonResponse({"errors": form.errors}, status=400)
+        return JsonResponse({"errors": form.entry_errors()}, status=400)
     return render(request, "partials/manual_form.html", {"volume_form": form})
 
 

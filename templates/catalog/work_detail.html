@@ -30,7 +30,8 @@
         </nav>
         <h1>{{ work.title }}</h1>
         <div class="details">
-            <span>by <a href="{{ work.author.get_absolute_url }}">{{ work.author }}</a></span>
+            <span>by {% include "partials/_byline.html" with people=work.display_authors %}</span>
+            {% include "partials/_credits.html" with credits=work.contributions.all skip_authors=True %}
             {% if work.work_type %}<span>{{ work.get_work_type_display }}</span>{% endif %}
             {% if work.first_published %}<span>First published in {{ work.first_published }}</span>{% endif %}
         </div>

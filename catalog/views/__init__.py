@@ -1,5 +1,6 @@
 from .all import *
 from .authors import *
+from .contributors import *
 from .works import *
 from .volumes import *
 from .isbn_lookup import *

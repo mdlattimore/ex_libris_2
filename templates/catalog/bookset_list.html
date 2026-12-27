@@ -28,12 +28,15 @@
             <button class="btn btn-sm btn-primary px-4">Search</button>
         </form>
     </header>
-    <div class="d-flex justify-content-between py-4">
-        <span>
+    <div class="d-flex flex-wrap align-items-center gap-3 py-4">
+        <span class="me-auto">
             {% if is_paginated %}{{ page_obj.start_index }}–{{ page_obj.end_index }} of {% endif %}
             {{ paginator.count|intcomma }} book set{{ paginator.count|pluralize }}
         </span>
         {% if query or boxed %}<a href="{% url 'bookset_list' %}">Reset</a>{% endif %}
+        {% if user.is_authenticated %}
+            <a class="btn btn-sm btn-outline-dark" href="{% url 'bookset_create' %}">+ Add book set</a>
+        {% endif %}
     </div>
     {% for bookset in items %}
         <article class="entry">
@@ -48,7 +51,7 @@
                         <div>
                             <div class="label">{% if bookset.is_box_set %}Boxed set{% else %}Book set{% endif %}</div>
                             <h2>{{ bookset.title }}</h2>
-                            <div>{{ bookset.author }}</div>
+                            <div>{{ bookset.display_authors|join:", " }}</div>
                             <small class="text-secondary">{% include "partials/_set_count.html" %}</small>
                         </div>
                     </a>
