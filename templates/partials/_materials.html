@@ -1,0 +1,13 @@
+<details data-material-editor id="materials"{% if request.GET.material or materials.total_error_count %} open{% endif %}>
+    <summary>Accompanying material (<span data-material-count>{{ materials.total_form_count }}</span>)</summary>
+    {{ materials.management_form }}
+    {{ materials.non_form_errors }}
+    <p class="mt-3 small text-secondary">Add maps, letters, errata slips or other items that came with this copy. Mark a record for removal to delete it when you save the volume.</p>
+    <div data-material-rows>
+        {% for row in materials %}
+            {% include "partials/_material_row.html" %}
+        {% endfor %}
+    </div>
+    <template>{% include "partials/_material_row.html" with row=materials.empty_form %}</template>
+    <button class="btn btn-sm btn-outline-dark mt-2" type="button" data-add-material>+ Add accompanying material</button>
+</details>

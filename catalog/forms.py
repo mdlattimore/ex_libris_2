@@ -6,7 +6,7 @@ from .contribution_forms import VolumeCredits, WithCredits, WorkCredits
 from django_json_widget.widgets import JSONEditorWidget
 
 from .utils.fuzzy_matching import normalize_name
-from .models import Volume, Work, Author, DevNote, Contributor
+from .models import AccompanyingMaterial, Volume, Work, Author, DevNote, Contributor
 
 from crispy_forms.layout import Submit, Layout, Row, Column, HTML, Field
 
@@ -32,6 +32,20 @@ class PricingForm(forms.Form):
     ebay_comm = forms.FloatField(label="eBay fee (%)", initial=15.3)
     xaction_fee = forms.FloatField(label="Transaction fee ($)", initial=0.30)
 
+
+
+class MaterialRows(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        form.fields["id"].queryset = self.get_queryset()
+
+
+VolumeMaterials = forms.inlineformset_factory(
+    Volume, AccompanyingMaterial, formset=MaterialRows, extra=0, can_delete=True,
+    fields=("material_type", "origin", "description", "date", "original_location",
+            "current_location", "condition", "notes"),
+    widgets={field: forms.Textarea(attrs={"rows": 3}) for field in ("description", "condition", "notes")},
+)
 
 
 class VolumeForm(WithCredits, forms.ModelForm):
@@ -90,6 +104,12 @@ class VolumeForm(WithCredits, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        submitted = self.is_bound and any(key.startswith("materials-") for key in self.data)
+        self.materials = VolumeMaterials(
+            data=self.data if submitted else None, instance=self.instance, prefix="materials",
+        )
+        if submitted:
+            self.inline_groups["accompanying materials"] = self.materials
         self.fields['works'].label = "Works"
         self.helper = FormHelper()
         self.helper.form_tag = False

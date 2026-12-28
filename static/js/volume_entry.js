@@ -90,8 +90,9 @@
                 alert.append(document.createTextNode(messages.join(' ') + ' '));
                 continue;
             }
-            const details = field.closest('details');
-            if (details) details.open = true;
+            for (let details = field.closest('details'); details; details = details.parentElement.closest('details')) {
+                details.open = true;
+            }
             field.setAttribute('aria-invalid', 'true');
             field.classList.add('is-invalid');
             const message = document.createElement('div');

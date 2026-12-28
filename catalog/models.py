@@ -1011,3 +1011,46 @@ class DevNote(models.Model):
 
     def __str__(self):
         return f"DevNote by {self.user} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class AccompanyingMaterial(models.Model):
+    class MaterialType(models.TextChoices):
+        MAP = "map", "Map"
+        LETTER = "letter", "Letter"
+        NOTES = "notes", "Notes"
+        ERRATA = "errata", "Errata Slip"
+        OTHER = "other", "Other"
+
+    class Origin(models.TextChoices):
+        PUBLISHER_ISSUED = "publisher_issued", "Publisher-issued"
+        SUBSEQUENTLY_ADDED = "subsequently_added", "Subsequently added"
+        UNKNOWN = "unknown", "Unknown"
+
+    volume = models.ForeignKey(Volume, on_delete=models.CASCADE,
+                               related_name="accompanying_materials")
+    material_type = models.CharField(choices=MaterialType.choices,
+                                     max_length=100)
+    origin = models.CharField(choices=Origin.choices, max_length=100)
+    description = models.TextField(blank=True, null=True)
+    date = models.CharField(blank=True, null=True, max_length=100,
+                            help_text="Date material created/added if known")
+    original_location = models.CharField(blank=True, null=True,
+                                         max_length=200, help_text="Original "
+                                                                   "location "
+                                                                   "of the "
+                                                                   "material "
+                                                                   "within "
+                                                                   "the volume")
+    current_location = models.CharField(blank=True, null=True, max_length=200)
+    condition = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+
+    def get_absolute_url(self):
+        return reverse("accompanying_material_detail", kwargs={"pk": self.pk})
+
+    def __str__(self):
+        return f"{self.volume} [{self.material_type}]"
+
+
+
+

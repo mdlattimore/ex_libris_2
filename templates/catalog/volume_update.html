@@ -5,6 +5,7 @@
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'css/works.css' %}">
     <link rel="stylesheet" href="{% static 'css/volume_entry.css' %}">
+    <script src="{% static 'js/material_rows.js' %}" defer></script>
     {{ form.media }}
 {% endblock %}
 {% block content %}
@@ -21,6 +22,8 @@
             <a href="#volume_credits">Contributors</a>
             <a href="#publication">Publication</a>
             <a href="#condition">Binding and condition</a>
+            <a href="#materials">Accompanying material</a>
+            <a href="#volume-notes">Notes</a>
             <a href="#acquisition">Acquisition and value</a>
         </nav>
     </header>

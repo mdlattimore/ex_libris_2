@@ -53,6 +53,10 @@ urlpatterns = [
     path( "volume_detail/<slug:slug>/images/add/",
           views.VolumeImageUploadView.as_view(), name="volume_image_add"),
 
+    path("accompanying_material_detail/<int:pk>/",
+         views.AccompanyingMaterialDetailView.as_view(),
+         name="accompanying_material_detail"),
+
     path("bookset_create/", views.BookSetCreateView.as_view(), name="bookset_create"),
     path("bookset_update/<int:pk>/", views.BookSetUpdateView.as_view(), name="bookset_update"),
     path('bookset_list/', views.BookSetListView.as_view(), name='bookset_list'),

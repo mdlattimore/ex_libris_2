@@ -47,18 +47,25 @@ class WithCredits:
             instance=self.instance, prefix=f"{self.instance._meta.model_name}_credits",
         )
 
+        self.inline_groups = {"contribution rows": self.credits}
+
     def clean(self):
         data = super().clean()
-        if not self.credits.is_valid():
-            raise forms.ValidationError("Check the contribution rows before saving.")
+        errors = [
+            f"Check the {label} before saving."
+            for label, group in self.inline_groups.items() if not group.is_valid()
+        ]
+        if errors:
+            raise forms.ValidationError(errors)
         return data
 
     def entry_errors(self):
         errors = dict(self.errors)
-        for row in self.credits.forms:
-            if not row.cleaned_data.get("DELETE"):
-                for field, messages in row.errors.items():
-                    errors[row.add_prefix(field)] = messages
+        for group in self.inline_groups.values():
+            for row in group.forms:
+                if not row.cleaned_data.get("DELETE"):
+                    for field, messages in row.errors.items():
+                        errors[row.add_prefix(field)] = messages
         return errors
 
     @transaction.atomic
@@ -67,7 +74,8 @@ class WithCredits:
 
     def _save_m2m(self):
         super()._save_m2m()
-        self.credits.save()
+        for group in self.inline_groups.values():
+            group.save()
 
 
 WorkCredits = credit_rows(Work, WorkContribution)

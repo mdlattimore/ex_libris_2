@@ -45,6 +45,12 @@
         {{ volume_form.condition|as_crispy_field }}
         {{ volume_form.dust_jacket|as_crispy_field }}
         {{ volume_form.dust_jacket_condition|as_crispy_field }}
+    </div>
+</section>
+{% include "partials/_materials.html" with materials=volume_form.materials %}
+<section id="volume-notes">
+    <h2>Notes</h2>
+    <div class="fields">
         {{ volume_form.notes|as_crispy_field }}
         {{ volume_form.edition_notes|as_crispy_field }}
     </div>

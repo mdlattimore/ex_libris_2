@@ -1,0 +1,80 @@
+{% extends "_base.html" %}
+{% load static %}
+{% block title %}{{ accompanying_material.get_material_type_display }} · {{ accompanying_material.volume.title }} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/catalog_record.css' %}">
+{% endblock %}
+{% block content %}
+{% with material=accompanying_material volume=accompanying_material.volume %}
+<article class="record my-4">
+    <header class="rounded-3 px-4 px-lg-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-md-4 col-lg-3 text-center">
+                {% with cover=volume.cover_src|default:volume.cover_url %}
+                    {% if cover %}
+                        <a href="{{ volume.get_absolute_url }}">
+                            <img class="jacket" src="{{ cover }}" alt="Cover of {{ volume.title }}">
+                        </a>
+                    {% else %}
+                        <div class="bookplate mx-auto shadow-sm" aria-hidden="true">
+                            <i class="bi fs-1 {% if material.material_type == 'map' %}bi-map{% elif material.material_type == 'letter' %}bi-envelope{% else %}bi-file-earmark-text{% endif %}"></i>
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            </div>
+            <div class="col-md-8 col-lg-9">
+                <div class="eyebrow text-uppercase mb-2">Ex Libris &nbsp; / &nbsp; Accompanying material</div>
+                <h1>{{ material.get_material_type_display }}</h1>
+                {% if user.is_authenticated %}
+                    <a class="btn btn-sm btn-outline-dark mb-2"
+                       href="{% url 'volume_update' volume.pk %}?material={{ material.pk }}#material-{{ material.pk }}">Edit material</a>
+                {% endif %}
+                <p class="fs-5"><a href="{{ volume.get_absolute_url }}">← {{ volume.title }}</a></p>
+                {% if volume.publisher or volume.publication_year or volume.edition %}
+                    <p>
+                        {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
+                        {% if volume.edition %}<span class="badge text-bg-light">{{ volume.edition }}</span>{% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    <div class="row g-4 gx-lg-5">
+        {% if material.description or material.condition or material.notes %}
+            <div class="col-lg-7">
+                {% if material.description %}
+                    <section>
+                        <h2>Description</h2>
+                        <div class="prose">{{ material.description|linebreaks }}</div>
+                    </section>
+                {% endif %}
+                {% if material.condition %}
+                    <section>
+                        <h2>Condition</h2>
+                        <div class="prose">{{ material.condition|linebreaks }}</div>
+                    </section>
+                {% endif %}
+                {% if material.notes %}
+                    <section>
+                        <h2>Notes</h2>
+                        <div class="prose">{{ material.notes|linebreaks }}</div>
+                    </section>
+                {% endif %}
+            </div>
+        {% endif %}
+        <aside class="{% if material.description or material.condition or material.notes %}col-lg-5{% else %}col-12{% endif %}">
+            <section class="rounded-3">
+                <h2>Material details</h2>
+                <dl>
+                    <div><dt>Origin</dt><dd>{{ material.get_origin_display }}</dd></div>
+                    {% if material.date %}<div><dt>Date</dt><dd>{{ material.date }}</dd></div>{% endif %}
+                    {% if material.original_location %}<div><dt>Original location</dt><dd>{{ material.original_location }}</dd></div>{% endif %}
+                    {% if material.current_location %}<div><dt>Current location</dt><dd>{{ material.current_location }}</dd></div>{% endif %}
+                </dl>
+            </section>
+        </aside>
+    </div>
+</article>
+{% endwith %}
+{% endblock %}

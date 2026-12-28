@@ -8,7 +8,8 @@ from django.utils.safestring import mark_safe
 from .models import (Author, Work, BookSet, Volume, AuthorAlias, Bookshelf,
                      Genre, Bibliography, VolumeBibliographyReference,
                      VolumeImage, BooksetImage, DevNote, Collection,
-                     Contributor, WorkContribution, VolumeContribution)
+                     Contributor, WorkContribution, VolumeContribution,
+                     AccompanyingMaterial)
 from django.urls import path
 from django.shortcuts import redirect, render
 from django.utils.html import format_html
@@ -48,6 +49,11 @@ class VolumeContributionInline(admin.TabularInline):
     model = VolumeContribution
     extra = 1
     autocomplete_fields = ["contributor"]
+
+
+class AccompanyingMaterialInline(admin.TabularInline):
+    model = AccompanyingMaterial
+    extra = 1
 
 
 @admin.register(Bookshelf)
@@ -214,7 +220,8 @@ class AddToBookshelfForm(forms.Form):
 class VolumeAdmin(admin.ModelAdmin):
     list_display = ['title', 'edition']
     ordering = ('sort_title',)
-    inlines = [VolumeBibliographyReferenceInline, VolumeImageInline, VolumeContributionInline]
+    inlines = [VolumeBibliographyReferenceInline, VolumeImageInline,
+        VolumeContributionInline, AccompanyingMaterialInline]
     search_fields = ['title', 'edition']
     filter_horizontal = ("bookshelves",)  # <-- your M2M field name
 
@@ -415,4 +422,6 @@ class DevNoteAdmin(admin.ModelAdmin):
         return obj.note[:60]
 
 
-
+@admin.register(AccompanyingMaterial)
+class AccompanyingMaterialAdmin(admin.ModelAdmin):
+    list_display = ("volume", "material_type")

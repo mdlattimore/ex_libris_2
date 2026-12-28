@@ -13,7 +13,8 @@ from catalog.utils.normalization import normalize_sort_title
 
 
 from catalog.models import (Volume, Work, VolumeImage,
-                            VolumeBibliographyReference, WorkContribution, VolumeContribution)
+                            VolumeBibliographyReference, WorkContribution,
+                            VolumeContribution, AccompanyingMaterial)
 
 # class VolumeListView(ListView):
 #     model = Volume
@@ -216,7 +217,11 @@ class VolumeUpdateView(LoginRequiredMixin, UpdateView):
     #     form = super().get_form(form_class)
     #     return form
 
-
+class AccompanyingMaterialDetailView(DetailView):
+    model = AccompanyingMaterial
+    queryset = AccompanyingMaterial.objects.select_related("volume__cover_image")
+    context_object_name = "accompanying_material"
+    template_name = "catalog/accompanying_material_detail.html"
 
 @login_required
 def volume_create_view(request):
