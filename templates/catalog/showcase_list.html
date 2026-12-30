@@ -1,0 +1,52 @@
+{% extends "_base.html" %}
+{% load static humanize %}
+{% block title %}Showcases · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/volume_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+    <link rel="stylesheet" href="{% static 'css/showcase_list.css' %}">
+{% endblock %}
+{% block content %}
+    <main class="volumes showcases my-4 pb-4">
+        <header class="compact-heading rounded-3 px-3 px-md-4 py-3 d-flex flex-wrap align-items-center gap-3">
+            <i class="bi bi-easel display-5" aria-hidden="true"></i>
+            <div>
+                <h1>Showcases</h1>
+                <p class="intro">Curated selections from the library</p>
+            </div>
+            {% if user.is_staff %}
+                <a class="btn btn-outline-dark ms-auto" href="{% url 'showcase_create' %}">+ New showcase</a>
+            {% endif %}
+        </header>
+        <ul class="showcase-gallery list-unstyled mt-4">
+            {% for showcase in showcase_list %}
+                <li>
+                    <a class="showcase-card" href="{{ showcase.get_absolute_url }}">
+                        <div class="showcase-preview" aria-hidden="true">
+                            {% for item in showcase.preview_items %}
+                                {% include "partials/_author_volume_cover.html" with volume=item.volume %}
+                            {% empty %}
+                                <i class="bi bi-book display-3"></i>
+                            {% endfor %}
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="showcase-count">
+                                    {{ showcase.volume_count|intcomma }} volume{{ showcase.volume_count|pluralize }}
+                                </span>
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </div>
+                            <h2>{{ showcase.name|default:"Untitled showcase" }}</h2>
+                            {% if showcase.description %}
+                                <p class="mt-2 mb-0">{{ showcase.description_html|striptags|truncatewords:32 }}</p>
+                            {% endif %}
+                        </div>
+                    </a>
+                </li>
+            {% empty %}
+                <li class="text-center py-5">No showcases yet.</li>
+            {% endfor %}
+        </ul>
+    </main>
+{% endblock %}

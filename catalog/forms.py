@@ -2,13 +2,50 @@
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Row, Column, HTML, Submit, Div
 from django import forms
+from markdownx.widgets import MarkdownxWidget
 from .contribution_forms import VolumeCredits, WithCredits, WorkCredits
 from django_json_widget.widgets import JSONEditorWidget
 
 from .utils.fuzzy_matching import normalize_name
-from .models import AccompanyingMaterial, Volume, Work, Author, DevNote, Contributor
+from .models import AccompanyingMaterial, Showcase, ShowcaseItem, Volume, Work, Author, DevNote, Contributor
 
 from crispy_forms.layout import Submit, Layout, Row, Column, HTML, Field
+
+
+class ShowcaseVolumes(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, volume):
+        details = [str(volume), volume.publication_year, volume.isbn13 or volume.isbn10, f"#{volume.pk}"]
+        return " · ".join(str(value) for value in details if value)
+
+
+class ShowcaseItemForm(forms.ModelForm):
+    order = forms.IntegerField(required=False, min_value=0, max_value=2147483647,
+                               widget=forms.NumberInput(attrs={"placeholder": "Auto", "class": "form-control"}))
+
+    class Meta:
+        model = ShowcaseItem
+        fields = ("order", "commentary")
+        widgets = {"commentary": MarkdownxWidget(attrs={"rows": 3, "class": "form-control"})}
+
+    def clean_order(self):
+        return self.cleaned_data["order"] or 0
+
+
+class ShowcaseForm(forms.ModelForm):
+    name = forms.CharField(max_length=255)
+    volumes = ShowcaseVolumes(
+        queryset=Volume.objects.select_related("book_set").only(
+            "title", "edition", "publication_year", "isbn13", "isbn10", "volume_number", "book_set__title",
+        ).order_by("sort_title", "pk"),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+    )
+
+    class Meta:
+        model = Showcase
+        fields = ("name", "description", "volumes")
+        widgets = {"description": MarkdownxWidget(attrs={"rows": 6})}
+        help_texts = {"description": "Use Markdown for formatting. A live preview appears below the editor."}
 
 
 class PricingForm(forms.Form):

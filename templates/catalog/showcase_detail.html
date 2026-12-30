@@ -1,0 +1,86 @@
+{% extends "_base.html" %}
+{% load static humanize reading_notes %}
+{% block title %}{{ showcase.name }} · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/volume_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
+{% block content %}
+    <main class="volumes my-4 pb-4">
+        <header class="compact-heading rounded-3 px-3 px-md-4 py-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h1 class="mb-0">{{ showcase.name }}</h1>
+                {% if user.is_staff %}
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-dark" href="{% url 'showcase_update' showcase.pk %}">Edit</a>
+                        <a class="btn btn-sm btn-outline-danger" href="{% url 'showcase_delete' showcase.pk %}">Delete</a>
+                    </div>
+                {% endif %}
+            </div>
+            {% if showcase.description %}
+                <div class="intro">{{ showcase.description|reading_markdown }}</div>
+            {% endif %}
+        </header>
+
+
+        <div class="d-flex flex-wrap gap-3 align-items-center py-2">
+            <span class="me-auto">{{ ordered_items|length|intcomma }} volume{{ ordered_items|length|pluralize }}<br>
+                <span style="font-size:.85rem;" class="text-muted">Click "View Commentary" for quick notes or click the image for the full book
+            record</span></span>
+            <nav class="btn-group" aria-label="Volume layout">
+                <a href="{% querystring view='grid' page=None %}"
+                   class="btn btn-sm btn-outline-dark {% if request.GET.view != 'list' %}active{% endif %}"
+                   {% if request.GET.view != 'list' %}aria-current="true"{% endif %}><i class="bi bi-grid"></i> Grid</a>
+                <a href="{% querystring view='list' page=None %}"
+                   class="btn btn-sm btn-outline-dark {% if request.GET.view == 'list' %}active{% endif %}"
+                   {% if request.GET.view == 'list' %}aria-current="true"{% endif %}><i class="bi bi-list-ul"></i> List</a>
+            </nav>
+        </div>
+        <ul class="results {% if request.GET.view == 'list' %}list{% else %}grid{% endif %}">
+            {% for item in ordered_items %}
+                {% with volume=item.volume %}
+                    <li>
+                        <a class="record-link" href="{{ volume.get_absolute_url }}">
+                            <div class="jacket">{% include "partials/_author_volume_cover.html" %}</div>
+                            <div>
+                                <h2>{{ volume.title }}</h2>
+                                <div class="byline">{{ volume.display_authors|join:", " }}</div>
+                            </div>
+                            <div class="imprint">
+                                {#                                {% with publisher=volume.publisher year=volume.publication_year %}#}
+                                {#                                    {{ publisher|default:"" }}{% if publisher and year %},{% endif %}#}
+                                {#                                    {{ year|default:"" }}#}
+                                {#                                {% endwith %}#}
+                                <div>
+                                    {% if volume.edition %}{% endif %}
+                                    {{ volume.edition|default:"" }}
+                                </div>
+                            </div>
+                        </a>
+                        {% if item.commentary %}
+                            <div class="showcase-commentary">
+                                <button type="button"
+                                        class="commentary-trigger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#commentaryModal{{ item.pk }}">
+                                    <i class="bi bi-chat-left-text"></i>
+                                    View commentary
+                                </button>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endwith %}
+            {% empty %}
+                <li class="py-4 text-center">No volumes added.</li>
+            {% endfor %}
+        </ul>
+        {% for item in ordered_items %}
+            {% if item.commentary %}
+                {% with volume=item.volume %}
+                    {% include "partials/_showcase_commentary_modal.html" %}
+                {% endwith %}
+            {% endif %}
+        {% endfor %}
+    </main>
+{% endblock %}

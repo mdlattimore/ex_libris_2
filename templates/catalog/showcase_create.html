@@ -1,0 +1,68 @@
+{% extends "_base.html" %}
+{% load static crispy_forms_tags %}
+{% block title %}{% if object %}Edit{% else %}New{% endif %} showcase · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/volume_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
+{% block content %}
+    <main class="volumes col-lg-9 mx-auto my-4 pb-4">
+        <header class="compact-heading rounded-3 p-4 mb-4">
+            <h1><i class="bi bi-easel me-2" aria-hidden="true"></i>
+                {% if object %}Edit showcase{% else %}New showcase{% endif %}
+            </h1>
+        </header>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.name|as_crispy_field }}
+            {{ form.description|as_crispy_field }}
+            <fieldset class="mb-4">
+                <legend class="h5">Volumes (optional)</legend>
+                <p class="small">Select volumes to set their order and write commentary below.
+                    Unchecking a volume removes its commentary when you save.</p>
+                {{ form.volumes.errors }}
+                <div id="volume-search" hidden>
+                    <label for="filter-volumes" class="form-label">Search by title, year, ISBN or record number</label>
+                    <input type="search" class="form-control" id="filter-volumes">
+                    <p class="small my-2" id="selection-status" role="status"></p>
+                </div>
+                <div id="volume-choices" class="border rounded overflow-auto bg-white" style="max-height: 20rem">
+                    {% for choice in form.volumes %}
+                        <label class="d-flex align-items-center gap-2 p-2 border-bottom">
+                            {{ choice.tag }} {{ choice.choice_label }}
+                        </label>
+                    {% empty %}
+                        <p class="p-3 mb-0">No volumes in the library yet.</p>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <section id="showcase-items" class="mb-4">
+                <h2>Order and commentary</h2>
+                <p class="small">Numbered volumes appear first. Leave order blank or use 0 for alphabetical order
+                    after them. Ties sort by title. Commentary supports Markdown.</p>
+                <button class="btn btn-outline-dark mb-3" type="submit" name="preview" value="1"
+                        formaction="#showcase-items" formnovalidate>Preview order and commentary</button>
+                <div id="item-editors">
+                    {% for editor in item_forms %}
+                        {% include "partials/_showcase_item_editor.html" %}
+                    {% endfor %}
+                </div>
+                <template id="item-template">
+                    {% include "partials/_showcase_item_editor.html" with editor=empty_item %}
+                </template>
+            </section>
+            <button class="btn btn-primary" type="submit">
+                {% if object %}Save changes{% else %}Create showcase{% endif %}
+            </button>
+            {% url 'showcase_list' as gallery %}
+            <a class="btn btn-outline-dark ms-2" href="{{ object.get_absolute_url|default:gallery }}">Cancel</a>
+        </form>
+    </main>
+{% endblock %}
+{% block javascript %}
+    {{ block.super }}
+    {{ form.media.js }}
+    <script src="{% static 'js/showcase_create.js' %}" defer></script>
+{% endblock %}

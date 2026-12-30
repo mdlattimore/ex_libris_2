@@ -1,0 +1,22 @@
+{% extends "_base.html" %}
+{% load static %}
+{% block title %}Delete showcase · Ex Libris{% endblock %}
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/volume_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/compact_header.css' %}">
+{% endblock %}
+{% block content %}
+    <main class="volumes col-lg-8 mx-auto my-4 pb-4">
+        <header class="compact-heading rounded-3 p-4 mb-4">
+            <h1>Delete “{{ showcase.name|default:"Untitled showcase" }}”?</h1>
+        </header>
+        <p>This permanently deletes the showcase and its commentary.
+            All volumes will stay in the library.</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Delete showcase</button>
+            <a class="btn btn-outline-dark ms-2" href="{{ showcase.get_absolute_url }}">Cancel</a>
+        </form>
+    </main>
+{% endblock %}

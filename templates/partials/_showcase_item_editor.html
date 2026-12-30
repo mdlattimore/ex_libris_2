@@ -1,0 +1,16 @@
+<fieldset class="border rounded bg-white p-3 mb-3" data-volume="{{ editor.instance.volume_id|default:'' }}">
+    <legend class="h5" data-title>{{ editor.instance.volume.title }}</legend>
+    {{ editor.non_field_errors }}
+    <div class="row g-3">
+        <div class="col-sm-3">
+            {{ editor.order.label_tag }}
+            {{ editor.order }}
+            {{ editor.order.errors }}
+        </div>
+        <div class="col-sm-9">
+            {{ editor.commentary.label_tag }}
+            {{ editor.commentary }}
+            {{ editor.commentary.errors }}
+        </div>
+    </div>
+</fieldset>

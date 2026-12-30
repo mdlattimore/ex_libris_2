@@ -2,22 +2,21 @@ import json
 
 from django import forms
 from django.contrib import admin, messages
+# from .utils.cleanup import find_orphan_images, delete_orphan_images
+from django.db import models
 from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.template.defaultfilters import truncatechars
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django_json_widget.widgets import JSONEditorWidget
 
 from .models import (Author, Work, BookSet, Volume, AuthorAlias, Bookshelf,
                      Genre, Bibliography, VolumeBibliographyReference,
                      VolumeImage, BooksetImage, DevNote, Collection,
                      Contributor, WorkContribution, VolumeContribution,
-                     AccompanyingMaterial)
-from django.urls import path
-from django.shortcuts import redirect, render
-from django.utils.html import format_html
-# from .utils.cleanup import find_orphan_images, delete_orphan_images
-from markdownx.admin import MarkdownxModelAdmin
-from catalog.utils.normalization import normalize_sort_title
-from django.db import models
-from django_json_widget.widgets import JSONEditorWidget
+                     AccompanyingMaterial, Showcase, ShowcaseItem)
+
 
 # class VolumeInline(admin.TabularInline):
 #     model = Volume.works.through
@@ -56,10 +55,16 @@ class AccompanyingMaterialInline(admin.TabularInline):
     extra = 1
 
 
+class ShowcaseItemInline(admin.StackedInline):
+    model = ShowcaseItem
+    extra = 1
+
+
 @admin.register(Bookshelf)
 class BookshelfAdmin(admin.ModelAdmin):
     list_display = ['name']
     ordering = ('name',)
+
 
 @admin.register(Collection)
 class CollectionAdmin(admin.ModelAdmin):
@@ -71,6 +76,7 @@ class CollectionAdmin(admin.ModelAdmin):
 class AuthorAdmin(admin.ModelAdmin):
     list_display = ['full_name']
     ordering = ('sort_name',)
+
 
 @admin.register(AuthorAlias)
 class AuthorAlias(admin.ModelAdmin):
@@ -114,17 +120,14 @@ class AddToCollectionForm(forms.Form):
     )
 
 
-
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin):
     exclude = ("author",)
-    list_display = ['title',]
+    list_display = ['title', ]
     ordering = ('sort_title',)
     search_fields = ('title',)
     filter_horizontal = ("collections",)
     inlines = [VolumeInline, WorkContributionInline]
-
-
 
     actions = ["add_to_collection_bulk"]
 
@@ -163,47 +166,53 @@ class WorkAdmin(admin.ModelAdmin):
 
     add_to_collection_bulk.short_description = "Add selected works to collection…"
 
+
 class BooksetImageInline(admin.TabularInline):
     model = BooksetImage
     extra = 0
-    fields = ("preview", "kind", "caption", "sort_order", "image_thumb", "image_display", "image_detail")
+    fields = ("preview", "kind", "caption", "sort_order", "image_thumb",
+        "image_display", "image_detail")
     readonly_fields = ("preview",)
     ordering = ("sort_order", "created_at")
 
     def preview(self, obj):
         return thumb_preview(obj, "image_thumb", size=60)
+
     preview.short_description = "Thumb"
 
 
 @admin.register(BookSet)
 class BookSetAdmin(admin.ModelAdmin):
-
     list_display = ['title']
     inlines = [BooksetImageInline]
+
 
 @admin.register(Bibliography)
 class BibliographyAdmin(admin.ModelAdmin):
     list_display = ['title']
 
+
 @admin.register(VolumeBibliographyReference)
 class VolumeBibliographyReferenceAdmin(admin.ModelAdmin):
     list_display = ['volume', 'bibliography', 'reference_detail']
+
 
 class VolumeBibliographyReferenceInline(admin.TabularInline):
     model = VolumeBibliographyReference
     extra = 1
 
 
-
 class VolumeImageInline(admin.TabularInline):
     model = VolumeImage
     extra = 0
-    fields = ("preview", "kind", "caption", "sort_order", "image_thumb", "image_display", "image_detail")
+    fields = ("preview", "kind", "caption", "sort_order", "image_thumb",
+        "image_display", "image_detail")
     readonly_fields = ("preview",)
     ordering = ("sort_order", "created_at")
 
     def preview(self, obj):
         return thumb_preview(obj, "image_thumb", size=60)
+
     preview.short_description = "Thumb"
 
 
@@ -213,7 +222,6 @@ class AddToBookshelfForm(forms.Form):
         queryset=Bookshelf.objects.order_by("name"),
         label="Bookshelf",
     )
-
 
 
 @admin.register(Volume)
@@ -226,7 +234,8 @@ class VolumeAdmin(admin.ModelAdmin):
     filter_horizontal = ("bookshelves",)  # <-- your M2M field name
 
     formfield_overrides = {
-        models.JSONField: {"widget": JSONEditorWidget(attrs={"class": "json-wide-editor"})},
+        models.JSONField: {
+            "widget": JSONEditorWidget(attrs={"class": "json-wide-editor"})},
     }
 
     readonly_fields = (
@@ -269,7 +278,6 @@ class VolumeAdmin(admin.ModelAdmin):
         )
 
     add_to_bookshelf_bulk.short_description = "Add selected volumes to bookshelf…"
-
 
     def pretty_volume_json(self, obj):
         if not obj.volume_json:
@@ -315,12 +323,12 @@ class VolumeAdmin(admin.ModelAdmin):
                 object_id = None
 
             if object_id:
-                field.queryset = VolumeImage.objects.filter(volume_id=object_id).order_by("sort_order", "created_at")
+                field.queryset = VolumeImage.objects.filter(
+                    volume_id=object_id).order_by("sort_order", "created_at")
             else:
                 field.queryset = VolumeImage.objects.none()
 
         return field
-
 
     # display name
     # 🧭 Jazzmin tabs configuration
@@ -329,7 +337,7 @@ class VolumeAdmin(admin.ModelAdmin):
         ("Bibliographic", {
             "fields": (
                 "title", "bookshelves", "works", "primary_work", "book_set",
-            "volume_number",
+                "volume_number",
                 "publisher", "publication_year",
                 "isbn13", "isbn10", "volume_content_type",
                 "volume_edition_type",
@@ -371,9 +379,11 @@ def thumb_preview(obj, field_name="image_thumb", size=80):
     except Exception:
         return "—"
 
+
 @admin.register(VolumeImage)
 class VolumeImageAdmin(admin.ModelAdmin):
-    list_display = ("id", "volume", "kind", "sort_order", "preview_small", "created_at")
+    list_display = ("id", "volume", "kind", "sort_order", "preview_small",
+        "created_at")
     list_filter = ("kind",)
     search_fields = ("volume__title", "caption")
     ordering = ("volume", "sort_order", "created_at")
@@ -381,10 +391,12 @@ class VolumeImageAdmin(admin.ModelAdmin):
 
     def preview_small(self, obj):
         return thumb_preview(obj, "image_thumb", size=45)
+
     preview_small.short_description = "Thumb"
 
     def preview_large(self, obj):
         return thumb_preview(obj, "image_display", size=250)
+
     preview_large.short_description = "Preview"
 
 
@@ -399,10 +411,12 @@ class BooksetImageAdmin(admin.ModelAdmin):
 
     def preview_small(self, obj):
         return thumb_preview(obj, "image_thumb", size=45)
+
     preview_small.short_description = "Thumb"
 
     def preview_large(self, obj):
         return thumb_preview(obj, "image_display", size=250)
+
     preview_large.short_description = "Preview"
 
 
@@ -425,3 +439,18 @@ class DevNoteAdmin(admin.ModelAdmin):
 @admin.register(AccompanyingMaterial)
 class AccompanyingMaterialAdmin(admin.ModelAdmin):
     list_display = ("volume", "material_type")
+
+
+@admin.register(Showcase)
+class ShowcaseAdmin(admin.ModelAdmin):
+    list_display = ("name", "short_description",)
+    inlines = [ShowcaseItemInline]
+
+    @admin.display(description="Description", ordering="description")
+    def short_description(self, obj):
+        return truncatechars(obj.description, 50)
+
+
+@admin.register(ShowcaseItem)
+class ShowcaseItemAdmin(admin.ModelAdmin):
+    list_display = ("order", "volume",)

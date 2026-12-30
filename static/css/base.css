@@ -560,3 +560,24 @@ a:hover {
     .library-nav .navbar-brand { font-size: 1.4rem; }
     .library-nav .navbar-brand i { display: none; }
 }
+
+.showcase-commentary {
+    text-align: center;
+    padding: 10px 12px 14px;
+}
+
+.commentary-trigger {
+    background: transparent;
+    border: none;
+    color: #28675c;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.commentary-trigger:hover {
+    text-decoration: underline;
+}
+
+.commentary-trigger i {
+    margin-right: 4px;
+}

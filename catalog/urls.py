@@ -1,17 +1,21 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import path
 
 from . import views
-from .views import work_redirect_by_id, VolumeImageManageView, bookshelf_redirect_by_id
-from django.conf import settings
-from django.conf.urls.static import static
-
+from .views import VolumeImageManageView, bookshelf_redirect_by_id, \
+    ShowcaseListView, ShowcaseDetailView
 
 urlpatterns = [
-    path("contributor_list/", views.ContributorListView.as_view(), name="contributor_list"),
-    path("contributor_detail/<slug:slug>/", views.ContributorDetailView.as_view(),
+    path("contributor_list/", views.ContributorListView.as_view(),
+         name="contributor_list"),
+    path("contributor_detail/<slug:slug>/",
+         views.ContributorDetailView.as_view(),
          name="contributor_detail"),
-    path("contributor_create/", views.ContributorCreateView.as_view(), name="contributor_create"),
-    path("contributor_create_modal/", views.ContributorCreateModalView.as_view(),
+    path("contributor_create/", views.ContributorCreateView.as_view(),
+         name="contributor_create"),
+    path("contributor_create_modal/",
+         views.ContributorCreateModalView.as_view(),
          name="contributor_create_modal"),
     path("contributor_update/<int:pk>/", views.ContributorUpdateView.as_view(),
          name="contributor_update"),
@@ -21,7 +25,9 @@ urlpatterns = [
          name='author_create_modal'),
     path('author_update/<int:pk>/', views.AuthorUpdateView.as_view(),
          name='author_update'),
-    path('author_list/', views.ContributorListView.as_view(default_role="author"), name='author_list'),
+    path('author_list/',
+         views.ContributorListView.as_view(default_role="author"),
+         name='author_list'),
     path('author_detail/<int:pk>/', views.author_redirect_by_id,
          name="author_detail_old"),
     path('author_detail/<slug:slug>/', views.AuthorDetailView.as_view(),
@@ -50,22 +56,24 @@ urlpatterns = [
          name='volume_detail'),
     path('volume_update/<int:pk>/', views.VolumeUpdateView.as_view(),
          name='volume_update'),
-    path( "volume_detail/<slug:slug>/images/add/",
-          views.VolumeImageUploadView.as_view(), name="volume_image_add"),
+    path("volume_detail/<slug:slug>/images/add/",
+         views.VolumeImageUploadView.as_view(), name="volume_image_add"),
 
     path("accompanying_material_detail/<int:pk>/",
          views.AccompanyingMaterialDetailView.as_view(),
          name="accompanying_material_detail"),
 
-    path("bookset_create/", views.BookSetCreateView.as_view(), name="bookset_create"),
-    path("bookset_update/<int:pk>/", views.BookSetUpdateView.as_view(), name="bookset_update"),
+    path("bookset_create/", views.BookSetCreateView.as_view(),
+         name="bookset_create"),
+    path("bookset_update/<int:pk>/", views.BookSetUpdateView.as_view(),
+         name="bookset_update"),
     path('bookset_list/', views.BookSetListView.as_view(), name='bookset_list'),
     path('bookset_detail/<int:pk>/', views.bookset_redirect_by_id,
          name='bookset_detail_old'),
     path('bookset_detail/<slug:slug>/', views.BookSetDetailView.as_view(),
          name='bookset_detail'),
-    path( "bookset_detail/<slug:slug>/images/add/",
-          views.BooksetImageUploadView.as_view(), name="bookset_image_add"),
+    path("bookset_detail/<slug:slug>/images/add/",
+         views.BooksetImageUploadView.as_view(), name="bookset_image_add"),
 
     path('catalog/', views.CatalogAllView.as_view(), name='catalog_all'),
     path('isbn_lookup/', views.isbn_lookup_view, name='isbn_lookup'),
@@ -82,7 +90,7 @@ urlpatterns = [
     path('bookshelf_detail/<slug:slug>/',
          views.BookshelfDetailView.as_view(), name='bookshelf_detail'),
 
-path('collection_create/', views.CollectionCreateView.as_view(),
+    path('collection_create/', views.CollectionCreateView.as_view(),
          name='collection_create'),
     path('collection_update/<int:pk>/', views.CollectionUpdateView.as_view(),
          name='collection_update'),
@@ -91,19 +99,26 @@ path('collection_create/', views.CollectionCreateView.as_view(),
     path('collection_detail/<slug:slug>/',
          views.CollectionDetailView.as_view(), name='collection_detail'),
 
-
-
     path("manual-form/", views.manual_volume_form, name="manual_volume_form"),
     path("search/", views.SearchResultsView.as_view(), name="search_results"),
     path('stats/', views.StatsView.as_view(), name='stats'),
     path('pricing_calculator/', views.pricing_view, name='pricing_calculator'),
-    path('dev_note_create/', views.DevNoteCreateView.as_view(), name='dev_note_create'),
+    path('dev_note_create/', views.DevNoteCreateView.as_view(),
+         name='dev_note_create'),
     path('dev_note_list/', views.DevNoteListView.as_view(),
          name='dev_note_list'),
-    path('dev_note_detail/<int:pk>/', views.DevNoteDetailView.as_view(), name='dev_note_detail'),
-    path('dev_note_update/<int:pk>/', views.DevNoteUpdateView.as_view(),name='dev_note_update'),
+    path('dev_note_detail/<int:pk>/', views.DevNoteDetailView.as_view(),
+         name='dev_note_detail'),
+    path('dev_note_update/<int:pk>/', views.DevNoteUpdateView.as_view(),
+         name='dev_note_update'),
     path("volumes/<int:pk>/images/", VolumeImageManageView.as_view(),
          name="volume_images_manage"),
+    path("showcase_create/", views.ShowcaseCreateView.as_view(), name="showcase_create"),
+    path("showcase_update/<int:pk>/", views.ShowcaseUpdateView.as_view(), name="showcase_update"),
+    path("showcase_delete/<int:pk>/", views.ShowcaseDeleteView.as_view(), name="showcase_delete"),
+    path("showcase_list", ShowcaseListView.as_view(),
+         name="showcase_list"),
+    path("showcase_detail/<int:pk>/", ShowcaseDetailView.as_view(), name="showcase_detail"),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

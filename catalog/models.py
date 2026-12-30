@@ -1,5 +1,7 @@
 import os
+from typing import Sequence
 
+from django.db.models import Model, BaseConstraint
 from requests import RequestException
 
 from django.core.exceptions import ValidationError
@@ -1051,6 +1053,34 @@ class AccompanyingMaterial(models.Model):
     def __str__(self):
         return f"{self.volume} [{self.material_type}]"
 
+
+class Showcase(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+    description = MarkdownxField(blank=True, null=True)
+
+    def get_absolute_url(self):
+        return reverse("showcase_detail", kwargs={"pk": self.pk})
+
+    @property
+    def description_html(self):
+        return markdownify(self.description)
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class ShowcaseItem(models.Model):
+    showcase = models.ForeignKey(Showcase, on_delete=models.CASCADE, related_name="items")
+    volume = models.ForeignKey(Volume, on_delete=models.CASCADE,)
+    commentary = MarkdownxField(blank=True, null=True)
+    order = models.PositiveIntegerField(default=0)
+
+    @property
+    def commentary_html(self):
+        return markdownify(self.commentary)
+
+    def __str__(self):
+        return f"{self.volume} [{self.showcase.name}]"
 
 
 
