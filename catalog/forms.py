@@ -7,7 +7,7 @@ from .contribution_forms import VolumeCredits, WithCredits, WorkCredits
 from django_json_widget.widgets import JSONEditorWidget
 
 from .utils.fuzzy_matching import normalize_name
-from .models import AccompanyingMaterial, Showcase, ShowcaseItem, Volume, Work, Author, DevNote, Contributor
+from .models import VolumeBibliographyReference, AccompanyingMaterial, Showcase, ShowcaseItem, Volume, Work, Author, DevNote, Contributor
 
 from crispy_forms.layout import Submit, Layout, Row, Column, HTML, Field
 
@@ -71,17 +71,23 @@ class PricingForm(forms.Form):
 
 
 
-class MaterialRows(forms.BaseInlineFormSet):
+class VolumeInlineRows(forms.BaseInlineFormSet):
     def add_fields(self, form, index):
         super().add_fields(form, index)
         form.fields["id"].queryset = self.get_queryset()
 
 
 VolumeMaterials = forms.inlineformset_factory(
-    Volume, AccompanyingMaterial, formset=MaterialRows, extra=0, can_delete=True,
+    Volume, AccompanyingMaterial, formset=VolumeInlineRows, extra=0, can_delete=True,
     fields=("material_type", "origin", "description", "date", "original_location",
             "current_location", "condition", "notes"),
     widgets={field: forms.Textarea(attrs={"rows": 3}) for field in ("description", "condition", "notes")},
+)
+
+
+VolumeReferences = forms.inlineformset_factory(
+    Volume, VolumeBibliographyReference, formset=VolumeInlineRows, extra=0, can_delete=True,
+    fields=("bibliography", "reference_detail"),
 )
 
 
@@ -139,14 +145,17 @@ class VolumeForm(WithCredits, forms.ModelForm):
             ),
         }
 
+    def _inline(self, factory, prefix, label):
+        submitted = self.is_bound and any(key.startswith(f"{prefix}-") for key in self.data)
+        rows = factory(data=self.data if submitted else None, instance=self.instance, prefix=prefix)
+        if submitted:
+            self.inline_groups[label] = rows
+        return rows
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        submitted = self.is_bound and any(key.startswith("materials-") for key in self.data)
-        self.materials = VolumeMaterials(
-            data=self.data if submitted else None, instance=self.instance, prefix="materials",
-        )
-        if submitted:
-            self.inline_groups["accompanying materials"] = self.materials
+        self.materials = self._inline(VolumeMaterials, "materials", "accompanying materials")
+        self.references = self._inline(VolumeReferences, "references", "bibliography references")
         self.fields['works'].label = "Works"
         self.helper = FormHelper()
         self.helper.form_tag = False

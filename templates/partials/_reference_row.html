@@ -1,0 +1,13 @@
+{% load crispy_forms_tags %}
+<details class="px-3" data-inline-row open>
+    <summary>
+        <span data-inline-label>New reference</span>
+        <span class="text-danger" data-removal-label{% if not row.DELETE.value %} hidden{% endif %}> · Will be removed</span>
+    </summary>
+    {{ row.id }}{{ row.id.errors }}{{ row.non_field_errors }}
+    <div class="fields mt-3">
+        {{ row.bibliography|as_crispy_field }}
+        {{ row.reference_detail|as_crispy_field }}
+    </div>
+    <label class="text-danger small">{{ row.DELETE }} Remove this reference</label>
+</details>
