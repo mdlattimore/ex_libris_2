@@ -1017,13 +1017,15 @@ class DevNote(models.Model):
 
 class AccompanyingMaterial(models.Model):
     class MaterialType(models.TextChoices):
-        MAP = "map", "Map"
-        LETTER = "letter", "Letter"
-        NOTES = "notes", "Notes"
         ART = "art", "Art"
+        AUDIO = "audio", "Audio"
         BOOKLET = "booklet", "Booklet"
-        PUBLISHER_INSERT = "publisher_insert", "Publisher's Descriptive Insert"
         ERRATA = "errata", "Errata Slip"
+        LETTER = "letter", "Letter"
+        MAP = "map", "Map"
+        NOTES = "notes", "Notes"
+        PUBLISHER_INSERT = "publisher_insert", "Publisher's Descriptive Insert"
+        VIDEO = "video", "Video"
         OTHER = "other", "Other"
 
     class Origin(models.TextChoices):
