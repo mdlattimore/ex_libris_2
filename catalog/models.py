@@ -1085,4 +1085,18 @@ class ShowcaseItem(models.Model):
         return f"{self.volume} [{self.showcase.name}]"
 
 
+def material_image_upload_to(instance, filename):
+    return f"images/material/{instance.material_id}/{filename}"
 
+
+class AccompanyingMaterialImage(models.Model):
+    material = models.ForeignKey(AccompanyingMaterial, on_delete=models.CASCADE, related_name="images")
+    caption = models.CharField(max_length=255, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    image_thumb = models.ImageField(upload_to=material_image_upload_to)
+    image_display = models.ImageField(upload_to=material_image_upload_to)
+    image_detail = models.ImageField(upload_to=material_image_upload_to)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sort_order", "pk"]

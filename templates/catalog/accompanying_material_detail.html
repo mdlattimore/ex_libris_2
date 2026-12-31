@@ -75,6 +75,9 @@
             </section>
         </aside>
     </div>
+    {% if images or user.is_authenticated %}
+        {% include "partials/_material_images.html" %}
+    {% endif %}
 </article>
 {% endwith %}
 {% endblock %}

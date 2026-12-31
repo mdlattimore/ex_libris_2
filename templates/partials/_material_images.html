@@ -1,0 +1,53 @@
+<section id="images" class="mt-4">
+    <h2>Images</h2>
+    {% if images %}
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+            {% for image in images %}
+                <figure class="col">
+                    <a href="{{ image.image_detail.url }}" class="d-block bg-light rounded p-2">
+                        <img class="w-100 object-fit-contain" height="240" loading="lazy"
+                             src="{{ image.image_thumb.url }}"
+                             srcset="{{ image.image_thumb.url }} 1x, {{ image.image_display.url }} 2x"
+                             alt="{% if image.caption %}{{ image.caption }}{% else %}{{ material.get_material_type_display }} image {{ forloop.counter }}{% endif %}">
+                    </a>
+                    {% if image.caption %}<figcaption class="mt-2 text-break text-center">{{ image.caption }}</figcaption>{% endif %}
+                </figure>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if user.is_authenticated %}
+        <form method="post" enctype="multipart/form-data" action="#images" class="my-3">
+            {% csrf_token %}
+            {{ upload_form.uploads.label_tag }}
+            {{ upload_form.uploads.errors }}
+            <div class="input-group mt-1">
+                {{ upload_form.uploads }}
+                <button class="btn btn-primary" name="action" value="upload">Upload images</button>
+            </div>
+        </form>
+        {% if images %}
+            <details {% if image_forms.is_bound %}open{% endif %}>
+                <summary>Manage images</summary>
+                <form method="post" action="#images">
+                    {% csrf_token %}
+                    {{ image_forms.management_form }}
+                    {{ image_forms.non_form_errors }}
+                    {% for form in image_forms %}
+                        {{ form.id }}{{ form.id.errors }}{{ form.non_field_errors }}
+                        <div class="row align-items-center g-3 border-bottom py-3">
+                            <div class="col-3 col-md-2">
+                                {% if form.instance.image_thumb %}
+                                    <img src="{{ form.instance.image_thumb.url }}" class="img-fluid" width="90" alt="">
+                                {% endif %}
+                            </div>
+                            <div class="col-9 col-md-6">{{ form.caption.as_field_group }}</div>
+                            <div class="col-6 col-md-2">{{ form.sort_order.as_field_group }}</div>
+                            <div class="col-6 col-md-2">{{ form.DELETE }} {{ form.DELETE.label_tag }}</div>
+                        </div>
+                    {% endfor %}
+                    <button class="btn btn-primary mt-3" name="action" value="save">Save image changes</button>
+                </form>
+            </details>
+        {% endif %}
+    {% endif %}
+</section>

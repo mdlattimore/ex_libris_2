@@ -1,12 +1,16 @@
 from catalog.services.bylines import author_matches, author_sort_key, volume_bylines
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import F, Prefetch, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView, DetailView, UpdateView
 
+from catalog.forms_images import MaterialImageFormSet, MaterialUploadForm
+from catalog.services.images import ingest_material_images
 from catalog.forms import VolumeEntryForm, VolumeForm
 from catalog.services.covers_google import cache_google_cover_for_volume
 from catalog.utils.normalization import normalize_sort_title
@@ -222,6 +226,42 @@ class AccompanyingMaterialDetailView(DetailView):
     queryset = AccompanyingMaterial.objects.select_related("volume__cover_image")
     context_object_name = "accompanying_material"
     template_name = "catalog/accompanying_material_detail.html"
+
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        images = self.object.images.all()
+        context["images"] = images
+        if self.request.user.is_authenticated:
+            if "upload_form" not in context:
+                context["upload_form"] = MaterialUploadForm()
+            if "image_forms" not in context:
+                context["image_forms"] = MaterialImageFormSet(queryset=images)
+        return context
+
+    @method_decorator(login_required)
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        action = request.POST.get("action")
+        if action == "upload":
+            form = MaterialUploadForm(request.POST, request.FILES)
+            if form.is_valid():
+                try:
+                    ingest_material_images(self.object, form.cleaned_data["uploads"])
+                except (OSError, ValueError):
+                    form.add_error("uploads", "Could not process these images. No images were added.")
+                else:
+                    return redirect(self.object.get_absolute_url() + "#images")
+            return self.render_to_response(self.get_context_data(upload_form=form))
+        if action == "save":
+            forms = MaterialImageFormSet(request.POST, queryset=self.object.images.all())
+            if forms.is_valid():
+                with transaction.atomic():
+                    forms.save()
+                return redirect(self.object.get_absolute_url() + "#images")
+            return self.render_to_response(self.get_context_data(image_forms=forms))
+        return HttpResponse(status=400)
+
 
 @login_required
 def volume_create_view(request):

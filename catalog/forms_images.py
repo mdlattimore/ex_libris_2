@@ -1,7 +1,7 @@
 from django import forms
 from django.forms import modelformset_factory
 
-from .models import VolumeImage, BooksetImage
+from .models import VolumeImage, BooksetImage, AccompanyingMaterialImage
 from .utils.images.images import process_upload
 
 class VolumeImageUploadForm(forms.ModelForm):
@@ -93,12 +93,34 @@ class MultipleImageField(forms.ImageField):
         super().__init__(*args, **kwargs)
 
     def clean(self, data, initial=None):
-        # data will be either a single UploadedFile or a list of them
-        if data is None:
+        clean_image = super().clean
+        if not data:
+            clean_image(None, initial)
             return []
-        if isinstance(data, (list, tuple)):
-            return [super().clean(d, initial) for d in data]
-        return [super().clean(data, initial)]
+        files = data if isinstance(data, (list, tuple)) else [data]
+        return [clean_image(file, initial) for file in files]
+
+
+class MaterialUploadForm(forms.Form):
+    uploads = MultipleImageField(label="Choose images", widget=MultipleFileInput(attrs={
+        "accept": "image/*", "class": "form-control",
+    }))
+
+
+class MaterialImageRows(forms.BaseModelFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        form.fields["id"].queryset = self.get_queryset()
+
+
+MaterialImageFormSet = modelformset_factory(
+    AccompanyingMaterialImage, fields=["caption", "sort_order"],
+    formset=MaterialImageRows, extra=0, can_delete=True, edit_only=True,
+    widgets={
+        "caption": forms.TextInput(attrs={"class": "form-control"}),
+        "sort_order": forms.NumberInput(attrs={"class": "form-control"}),
+    },
+)
 
 
 class VolumeImageMultiUploadForm(forms.Form):

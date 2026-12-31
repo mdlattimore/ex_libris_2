@@ -28,7 +28,7 @@
                 </p>
                 {% include "partials/_credits.html" with credits=volume.contributions.all %}
                 <p>
-                    {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}
+                    {{ volume.publisher|default:"" }}{% if volume.publisher and volume.publication_year %}, {% endif %}{{ volume.publication_year|default:"" }}<br>
                     {% if volume.edition %}<span class="badge text-bg-light">{{ volume.edition }}</span>{% endif %}
                 </p>
                 {% if volume.book_set %}
