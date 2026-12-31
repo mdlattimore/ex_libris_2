@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from catalog.models import Showcase, Volume
+from catalog.models import AccompanyingMaterial, Showcase, Volume
 
 
 class ISBNLookupViewTest(TestCase):
@@ -173,3 +173,30 @@ class ShowcaseCreateTest(TestCase):
         item.refresh_from_db()
         self.assertEqual(item.order, 0)
         self.assertFalse(item.commentary)
+
+
+@override_settings(STORAGES={
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class MaterialSearchTest(TestCase):
+    def test_material_matches(self):
+        volume = Volume.objects.create(title="Collected Poems")
+        material = AccompanyingMaterial.objects.create(
+            volume=volume, material_type="errata", origin="unknown",
+            description="Handwritten corrections",
+        )
+        for query in ("RATa", "slip", " WRITTEN "):
+            with self.subTest(query=query):
+                response = self.client.get(reverse("search_results"), {"q": query})
+                self.assertEqual(response.context["total"], 1)
+                self.assertContains(response, 'href="#accompanying-material"')
+                self.assertContains(response, material.get_absolute_url())
+                self.assertContains(response, "Errata Slip")
+                self.assertContains(response, volume.title)
+                self.assertContains(response, material.description)
+
+        for query in ("unknown", "   "):
+            with self.subTest(query=query):
+                response = self.client.get(reverse("search_results"), {"q": query})
+                self.assertEqual(response.context["total"], 0)
+                self.assertNotContains(response, 'id="accompanying-material"')

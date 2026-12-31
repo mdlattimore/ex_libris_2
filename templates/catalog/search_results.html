@@ -35,7 +35,7 @@
         <h1>{% if query %}Results for “{{ query }}”{% else %}Search the library{% endif %}</h1>
         <form action="{% url 'search_results' %}" method="get" role="search" aria-label="Refine catalog search" class="input-group mt-4">
             <input type="search" class="form-control" name="q" value="{{ query }}" aria-label="Search the library"
-                   placeholder="Author, work, book set or volume" required>
+                   placeholder="Author, work, book set, volume or accompanying material" required>
             <button class="btn btn-primary px-4">Search</button>
         </form>
     </header>
@@ -48,6 +48,9 @@
                     {% if works %}<a href="#works">Works <strong>{{ works|length|intcomma }}</strong></a>{% endif %}
                     {% if booksets %}<a href="#sets">Book sets <strong>{{ booksets|length|intcomma }}</strong></a>{% endif %}
                     {% if volumes %}<a href="#volumes">Volumes <strong>{{ volumes|length|intcomma }}</strong></a>{% endif %}
+                    {% if accompanying_material %}
+                        <a href="#accompanying-material">Accompanying material <strong>{{ accompanying_material|length|intcomma }}</strong></a>
+                    {% endif %}
                 </nav>
             </div>
             <div class="col-lg-9 results">
@@ -115,6 +118,21 @@
                                         {% if volume.edition %}<div>{{ volume.edition }}</div>{% endif %}
                                     </div>
                                     {% if volume.disposition %}<small class="text-danger">No longer in collection</small>{% endif %}
+                                </div>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% if accompanying_material %}
+                    <section id="accompanying-material">
+                        <h2>Accompanying material <small>{{ accompanying_material|length|intcomma }}</small></h2>
+                        {% for material in accompanying_material %}
+                            <a class="match" href="{{ material.get_absolute_url }}">
+                                <div>
+                                    <h3>{{ material.get_material_type_display }}</h3>
+                                    <div class="byline">{{ material.volume.title }}{% if material.volume.volume_number %} · Vol. {{ material.volume.volume_number }}{% endif %} {% if material.volume.edition %}({{ material.volume.edition }}){% endif %}</div>
+                                    {% if material.description %}<div class="metadata">{{ material.description|truncatewords:40 }}</div>{% endif %}
                                 </div>
                                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
                             </a>

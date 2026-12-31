@@ -1020,6 +1020,8 @@ class AccompanyingMaterial(models.Model):
         MAP = "map", "Map"
         LETTER = "letter", "Letter"
         NOTES = "notes", "Notes"
+        BOOKLET = "booklet", "Booklet"
+        PUBLISHER_INSERT = "publisher_insert", "Publisher's Descriptive Insert"
         ERRATA = "errata", "Errata Slip"
         OTHER = "other", "Other"
 

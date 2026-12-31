@@ -2,7 +2,7 @@ from catalog.services.bylines import author_matches, volume_bylines, work_credit
 from django.db.models import Q, Count
 from django.views.generic import TemplateView
 
-from catalog.models import Contributor, Work, Volume, BookSet
+from catalog.models import Contributor, Work, Volume, BookSet, AccompanyingMaterial
 
 
 class SearchResultsView(TemplateView):
@@ -20,6 +20,7 @@ class SearchResultsView(TemplateView):
                 "works": [],
                 "booksets": [],
                 "volumes": [],
+                "accompanying_material": [],
             })
             return context
 
@@ -78,12 +79,28 @@ class SearchResultsView(TemplateView):
             .order_by("sort_title")
         )
 
-        # All four groups are rendered, so reuse their results for the counts.
-        context["total"] = sum(map(len, (authors, works, booksets, volumes)))
+        # --- ACCOMPANYING MATERIAL ---
+        matching_types = [
+            value for value, label in AccompanyingMaterial.MaterialType.choices
+            if q.casefold() in label.casefold()
+        ]
+        accompanying_material = (
+            AccompanyingMaterial.objects.filter(
+                Q(material_type__icontains=q) |
+                Q(material_type__in=matching_types) |
+                Q(description__icontains=q)
+            )
+            .select_related("volume")
+            .order_by("volume__sort_title", "pk")
+        )
+
+        # All groups are rendered, so reuse their results for the counts.
+        context["total"] = sum(map(len, (authors, works, booksets, volumes, accompanying_material)))
         context.update({
             "authors": authors,
             "works": works,
             "booksets": booksets,
             "volumes": volumes,
+            "accompanying_material": accompanying_material,
         })
         return context
